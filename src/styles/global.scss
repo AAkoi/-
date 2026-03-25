@@ -670,232 +670,559 @@ mark.frosti-mark {
   }
 }
 
-.music-notes-prose {
-  --music-paper: color-mix(in oklab, oklch(var(--b1)) 88%, oklch(var(--wa)) 12%);
-  --music-paper-strong: color-mix(in oklab, oklch(var(--b1)) 80%, oklch(var(--wa)) 20%);
-  --music-ink: color-mix(in oklab, oklch(var(--bc)) 82%, oklch(var(--b1)) 18%);
-  --music-muted: color-mix(in oklab, oklch(var(--bc)) 58%, oklch(var(--b1)) 42%);
-  --music-accent: color-mix(in oklab, oklch(var(--a)) 62%, oklch(var(--p)) 38%);
+.music-notes-maincard {
+  --notes-shell: oklch(var(--b1));
+  --notes-surface: oklch(var(--b1));
+  --notes-surface-strong: oklch(var(--b2));
+  --notes-border: oklch(var(--bc) / 0.1);
+  --notes-border-strong: oklch(var(--bc) / 0.16);
+  --notes-ink: oklch(var(--bc));
+  --notes-muted: oklch(var(--bc) / 0.78);
+  --notes-soft: oklch(var(--bc) / 0.62);
+  --notes-accent: color-mix(in oklab, oklch(var(--p)) 56%, oklch(var(--s)) 44%);
+  --notes-accent-soft: color-mix(in oklab, var(--notes-accent) 10%, white 90%);
+  --notes-link: color-mix(in oklab, var(--notes-accent) 78%, var(--notes-ink) 22%);
+  @apply relative overflow-hidden;
+  border: 1px solid var(--notes-border);
+  border-radius: 1.75rem;
+  background: linear-gradient(180deg, var(--notes-shell), var(--notes-surface));
+  box-shadow: 0 24px 56px rgb(15 23 42 / 0.08);
+}
 
-  h2 {
-    @apply mt-14 mb-5 pl-4 text-2xl font-semibold;
-    border-left: 4px solid color-mix(in oklab, var(--music-accent) 70%, white 30%);
-    color: var(--music-ink);
+[data-theme-type="light"] .music-notes-maincard {
+  --notes-shell: color-mix(in oklab, white 90%, oklch(var(--b2)) 10%);
+  --notes-surface: color-mix(in oklab, white 82%, oklch(var(--b2)) 18%);
+  --notes-surface-strong: color-mix(in oklab, white 72%, oklch(var(--b2)) 28%);
+  --notes-border: rgb(94 109 140 / 0.14);
+  --notes-border-strong: rgb(94 109 140 / 0.22);
+  --notes-ink: rgb(28 38 58 / 0.96);
+  --notes-muted: rgb(56 72 99 / 0.82);
+  --notes-soft: rgb(88 102 128 / 0.72);
+  --notes-accent: color-mix(in oklab, oklch(var(--p)) 54%, oklch(var(--s)) 46%);
+  --notes-accent-soft: color-mix(in oklab, var(--notes-accent) 10%, white 90%);
+}
+
+[data-theme-type="dark"] .music-notes-maincard {
+  --notes-shell: rgb(22 27 43 / 0.98);
+  --notes-surface: rgb(24 31 49 / 0.96);
+  --notes-surface-strong: rgb(31 40 63 / 0.96);
+  --notes-border: rgb(196 205 255 / 0.1);
+  --notes-border-strong: rgb(196 205 255 / 0.16);
+  --notes-ink: rgb(236 240 255 / 0.92);
+  --notes-muted: rgb(196 205 232 / 0.8);
+  --notes-soft: rgb(158 170 205 / 0.7);
+  --notes-accent: color-mix(in oklab, oklch(var(--s)) 58%, oklch(var(--p)) 42%);
+  --notes-accent-soft: color-mix(in oklab, var(--notes-accent) 14%, black 86%);
+  box-shadow: 0 28px 72px rgb(2 6 23 / 0.42);
+}
+
+.music-notes-maincard::before {
+  content: "";
+  @apply absolute left-0 right-0 top-0 h-px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--notes-accent) 58%, white 42%), transparent);
+}
+
+.music-notes-maincard > div:first-child {
+  padding: 2.4rem 2.4rem 1.15rem;
+  border-bottom: 1px solid var(--notes-border);
+  background:
+    radial-gradient(circle at top right, color-mix(in oklab, var(--notes-accent) 9%, transparent) 0%, transparent 36%),
+    linear-gradient(180deg, color-mix(in oklab, var(--notes-shell) 92%, white 8%), transparent);
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.3rem, 5vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    color: var(--notes-ink);
   }
 
+  p {
+    margin-top: 0.9rem;
+    max-width: 44rem;
+    font-size: 0.98rem;
+    line-height: 1.85;
+    color: var(--notes-muted);
+  }
+}
+
+.music-notes-maincard > div:last-child {
+  padding: 1.6rem clamp(1.1rem, 3vw, 2.3rem) 2.6rem;
+}
+
+.music-notes-page {
+  @apply mx-auto;
+  max-width: 56rem;
+}
+
+.music-notes-meta {
+  @apply grid gap-4;
+  padding-bottom: 1.4rem;
+  border-bottom: 1px solid var(--notes-border);
+}
+
+.music-notes-postinfo > div {
+  @apply mb-0 items-start;
+  gap: 0.65rem 1.4rem;
+  opacity: 1;
+}
+
+.music-notes-postinfo span,
+.music-notes-postinfo div {
+  color: var(--notes-soft);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.music-notes-postinfo svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--notes-soft);
+}
+
+.music-notes-postfilter > div {
+  gap: 0.55rem;
+}
+
+.music-notes-postfilter .btn-category,
+.music-notes-postfilter .btn-tag,
+.music-notes-postfilter .btn-ghost,
+.music-notes-license .btn-category,
+.music-notes-license .btn-tag,
+.music-notes-license .btn-ghost {
+  min-height: 0;
+  height: auto;
+  padding: 0.38rem 0.72rem;
+  border: 1px solid var(--notes-border) !important;
+  border-radius: 999px;
+  background: transparent !important;
+  color: var(--notes-soft) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.music-notes-postfilter .btn-category:hover,
+.music-notes-postfilter .btn-tag:hover,
+.music-notes-license .btn-category:hover,
+.music-notes-license .btn-tag:hover {
+  border-color: var(--notes-border-strong) !important;
+  background: var(--notes-surface-strong) !important;
+  color: var(--notes-ink) !important;
+  transform: none !important;
+}
+
+.music-notes-postfilter svg,
+.music-notes-license .btn-category svg,
+.music-notes-license .btn-tag svg,
+.music-notes-license .btn-ghost svg {
+  width: 0.82rem;
+  height: 0.82rem;
+}
+
+.music-notes-body {
+  padding-top: 2rem;
+}
+
+.music-notes-prose {
+  color: var(--notes-ink);
+
   .music-notes-intro {
-    @apply mb-10 rounded-[1.75rem] border px-6 py-5 shadow-sm;
-    border-color: oklch(var(--bc) / 0.1);
-    background:
-      radial-gradient(circle at top right, color-mix(in oklab, var(--music-accent) 24%, transparent) 0%, transparent 42%),
-      linear-gradient(135deg, color-mix(in oklab, var(--music-paper) 88%, white 12%), oklch(var(--b1) / 0.98));
+    margin: 0 0 2.8rem;
+    padding: 1.1rem 1.25rem 1.15rem 1.35rem;
+    border: 1px solid var(--notes-border);
+    border-left: 2px solid var(--notes-accent);
+    border-radius: 1.2rem;
+    background: var(--notes-surface-strong);
 
     p {
-      @apply m-0 text-base leading-8;
-      color: var(--music-muted);
+      @apply m-0;
+      color: var(--notes-muted);
+      font-size: 1rem;
+      line-height: 1.9;
+      text-wrap: pretty;
     }
   }
 
+  .music-notes-intro + h2 {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  h2 {
+    margin: 3.4rem 0 0;
+    padding-top: 1.35rem;
+    border-top: 1px solid var(--notes-border);
+    font-size: clamp(1.7rem, 3vw, 2.15rem);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    color: var(--notes-ink);
+  }
+
   .song-entry {
-    @apply relative my-7 overflow-hidden rounded-[1.8rem] border px-6 py-6 shadow-sm;
-    border-color: oklch(var(--bc) / 0.1);
-    background:
-      radial-gradient(circle at top left, color-mix(in oklab, var(--music-accent) 14%, transparent) 0%, transparent 34%),
-      linear-gradient(180deg, oklch(var(--b1) / 0.99), color-mix(in oklab, var(--music-paper) 80%, oklch(var(--b1)) 20%));
-  }
-
-  .song-entry::before {
-    content: "";
-    @apply absolute left-0 top-0 h-px w-full;
-    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--music-accent) 60%, white 40%), transparent);
-  }
-
-  .song-entry > p {
-    @apply my-4 text-[1rem] leading-8;
-    color: var(--music-muted);
-    text-wrap: pretty;
+    margin: 0;
+    padding: 0;
   }
 
   .song-source {
-    @apply inline-flex flex-wrap items-center gap-2 rounded-full border px-4 py-2 text-sm;
-    border-color: oklch(var(--bc) / 0.1);
-    background: color-mix(in oklab, var(--music-paper) 84%, white 16%);
-    color: var(--music-muted);
-    letter-spacing: 0.02em;
+    @apply inline-flex flex-wrap items-center gap-2 rounded-full;
+    margin-top: 1.35rem;
+    padding: 0.42rem 0.82rem;
+    border: 1px solid var(--notes-border);
+    background: transparent;
+    color: var(--notes-soft);
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+  }
+
+  .song-entry > p {
+    margin: 1rem 0 0;
+    color: var(--notes-muted);
+    font-size: 1.02rem;
+    line-height: 1.92;
+    text-wrap: pretty;
+  }
+
+  .song-thesis {
+    margin: 1.15rem 0 0;
+    padding: 0.15rem 0 0.15rem 1rem;
+    border-left: 2px solid var(--notes-accent);
+    background: linear-gradient(90deg, var(--notes-accent-soft), transparent 72%);
+    color: var(--notes-ink);
   }
 
   .lyric-stack {
-    @apply relative mt-5 grid gap-3 overflow-hidden rounded-[1.6rem] border p-3;
-    border-color: oklch(var(--bc) / 0.1);
-    background:
-      linear-gradient(180deg, color-mix(in oklab, var(--music-paper) 88%, white 12%), color-mix(in oklab, var(--music-paper-strong) 78%, white 22%));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
-  }
-
-  .lyric-stack::before {
-    content: "";
-    @apply absolute left-6 right-6 top-0 h-px;
-    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--music-accent) 45%, white 55%), transparent);
+    margin: 1.65rem 0 1.45rem;
+    overflow: hidden;
+    border: 1px solid var(--notes-border);
+    border-radius: 1.25rem;
+    background: var(--notes-surface);
   }
 
   .lyric-head {
-    @apply hidden px-4 py-2 text-[0.72rem] font-semibold tracking-[0.24em] md:grid md:grid-cols-[1.05fr_0.95fr];
-    color: color-mix(in oklab, var(--music-muted) 82%, white 18%);
+    @apply hidden md:grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    padding: 0.78rem 1.2rem;
+    border-bottom: 1px solid var(--notes-border);
+    background: color-mix(in oklab, var(--notes-surface-strong) 88%, transparent 12%);
+    color: var(--notes-soft);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
   }
 
   .lyric-row {
-    @apply grid overflow-hidden rounded-[1.2rem] border transition-all duration-300 md:grid-cols-[1.05fr_0.95fr];
-    border-color: oklch(var(--bc) / 0.08);
-    background: rgb(255 255 255 / 0.38);
-    box-shadow: 0 10px 24px rgb(15 23 42 / 0.04);
+    @apply grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
   }
 
-  .lyric-row:hover {
-    transform: translateX(4px);
-    box-shadow:
-      -3px 0 0 color-mix(in oklab, var(--music-accent) 52%, transparent),
-      0 16px 28px rgb(15 23 42 / 0.07);
+  .lyric-row + .lyric-row {
+    border-top: 1px solid var(--notes-border);
+  }
+
+  .lyric-row:nth-of-type(odd) .lyric-original,
+  .lyric-row:nth-of-type(odd) .lyric-translation {
+    background: color-mix(in oklab, var(--notes-surface-strong) 70%, transparent 30%);
   }
 
   .lyric-row p {
-    @apply m-0 px-5 py-4 leading-8;
+    @apply m-0;
+    padding: 1rem 1.22rem;
+    line-height: 1.82;
     text-wrap: pretty;
   }
 
   .lyric-original {
-    @apply font-medium;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.78));
-    color: var(--music-ink);
+    color: var(--notes-ink);
     font-family: "Noto Serif JP", "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
-    letter-spacing: 0.03em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   .lyric-translation {
-    border-left: 1px dashed oklch(var(--bc) / 0.12);
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.58));
-    color: var(--music-muted);
+    border-left: 1px solid var(--notes-border);
+    color: var(--notes-muted);
     font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
   }
 
-  .lyric-row-emphasis .lyric-original,
-  .lyric-row-emphasis .lyric-translation {
-    background: linear-gradient(180deg, color-mix(in oklab, var(--music-paper-strong) 84%, white 16%), color-mix(in oklab, var(--music-paper) 88%, white 12%));
-  }
-
   a {
-    @apply rounded-[0.35rem] px-1 transition-all duration-300;
-    color: color-mix(in oklab, var(--music-accent) 78%, var(--music-ink) 22%);
-    text-decoration: none;
-    background:
-      linear-gradient(180deg, transparent 0 58%, color-mix(in oklab, var(--music-accent) 18%, white 82%) 58% 100%);
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    color: var(--notes-link);
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, var(--notes-link) 58%, transparent 42%);
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.22em;
+    transition: color 160ms ease, text-decoration-color 160ms ease;
   }
 
   a:hover {
-    color: color-mix(in oklab, var(--music-accent) 88%, black 12%);
-    background:
-      linear-gradient(180deg, transparent 0 52%, color-mix(in oklab, var(--music-accent) 28%, white 72%) 52% 100%);
+    color: color-mix(in oklab, var(--notes-link) 86%, var(--notes-ink) 14%);
+    text-decoration-color: currentColor;
   }
 
   strong {
-    @apply font-semibold;
-    color: var(--music-ink);
-    background:
-      linear-gradient(180deg, transparent 0 60%, color-mix(in oklab, var(--music-accent) 16%, white 84%) 60% 100%);
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    color: var(--notes-ink);
+    font-weight: 650;
+    background: none;
   }
 
   mark.frosti-mark {
-    @apply font-semibold;
-    background: color-mix(in oklab, var(--music-accent) 18%, white 82%);
-    color: color-mix(in oklab, var(--music-accent) 68%, black 32%);
-  }
-
-  .song-thesis {
-    @apply rounded-2xl pl-4 text-[1.02rem];
-    margin-block: 1.1rem;
-    border-left: 3px solid color-mix(in oklab, var(--music-accent) 52%, white 48%);
-    color: var(--music-ink);
-    background: linear-gradient(90deg, color-mix(in oklab, var(--music-accent) 8%, white 92%), transparent 70%);
+    padding: 0.08em 0.32em;
+    border-radius: 0.38rem;
+    background: var(--notes-accent-soft);
+    color: var(--notes-ink);
+    font-weight: 650;
   }
 
   .song-figure {
-    @apply my-6 rounded-[1.5rem] border px-4 py-4 text-center;
-    border-color: oklch(var(--bc) / 0.1);
-    background:
-      radial-gradient(circle at center, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.72));
+    margin: 1.95rem 0 1.55rem;
+    padding: 0.82rem;
+    border: 1px solid var(--notes-border);
+    border-radius: 1.35rem;
+    background: var(--notes-surface);
 
     img {
-      @apply m-0 block rounded-[1.2rem];
-      width: min(100%, 36rem);
+      @apply block m-0;
+      width: min(100%, 34rem);
       margin-inline: auto;
-      box-shadow: 0 18px 32px rgb(15 23 42 / 0.09);
+      border-radius: 1rem;
+      box-shadow: 0 16px 30px rgb(15 23 42 / 0.08);
     }
 
     figcaption {
-      @apply px-2 pb-1 pt-4 text-sm;
-      color: color-mix(in oklab, var(--music-muted) 88%, white 12%);
-      letter-spacing: 0.04em;
+      @apply text-center;
+      margin-top: 0.82rem;
+      color: var(--notes-soft);
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
     }
   }
 
   .song-figure-compact img {
-    width: min(62%, 22rem);
+    width: min(72%, 22rem);
   }
 
   .song-figure-medium img {
-    width: min(78%, 30rem);
+    width: min(82%, 29rem);
+  }
+}
+
+[data-theme-type="dark"] .music-notes-prose .lyric-original {
+  font-weight: 650;
+}
+
+[data-theme-type="dark"] .music-notes-prose .lyric-translation {
+  font-weight: 500;
+}
+
+.music-notes-license {
+  margin-top: 3rem;
+
+  > hr {
+    margin: 0 0 1.6rem;
+    border: 0;
+    border-top: 1px solid var(--notes-border);
+  }
+
+  .container {
+    padding: 0;
+  }
+
+  .text-right {
+    margin-bottom: 1rem;
+    text-align: left;
+    font-style: normal;
+    color: var(--notes-soft);
+  }
+
+  .card {
+    border: 1px solid var(--notes-border);
+    border-radius: 1.25rem;
+    background: var(--notes-surface);
+    box-shadow: none;
+  }
+
+  .card-body {
+    padding: 1.5rem 1.5rem 1.25rem;
+  }
+
+  .absolute.-top-8.left-8 {
+    position: static;
+    inset: auto;
+    margin-bottom: 1rem;
+  }
+
+  .absolute.-top-8.left-8 > div {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--notes-border);
+    border-radius: 0.95rem;
+    background: var(--notes-surface-strong);
+    box-shadow: none;
+  }
+
+  .absolute.-top-8.left-8 svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    color: var(--notes-link);
+  }
+
+  h3 {
+    color: var(--notes-ink);
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+  }
+
+  .space-y-4 > div:first-of-type,
+  .space-y-4 > div:first-of-type span {
+    color: var(--notes-soft);
+    opacity: 1;
+  }
+
+  .space-y-4 > div:first-of-type svg {
+    color: var(--notes-soft);
+  }
+
+  hr {
+    border-color: var(--notes-border);
+    opacity: 1;
+  }
+
+  a:not(.btn):not(.btn-circle) {
+    color: var(--notes-link);
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, var(--notes-link) 58%, transparent 42%);
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.22em;
+  }
+
+  .btn-primary.btn-outline {
+    min-height: 2.5rem;
+    height: 2.5rem;
+    border-color: var(--notes-border-strong);
+    background: transparent;
+    color: var(--notes-ink);
+    box-shadow: none;
+  }
+
+  .btn-primary.btn-outline:hover {
+    border-color: color-mix(in oklab, var(--notes-accent) 34%, var(--notes-border-strong) 66%);
+    background: var(--notes-accent-soft);
+    color: var(--notes-ink);
+  }
+
+  .modal-box {
+    border: 1px solid var(--notes-border);
+    border-radius: 1.25rem;
+    background: var(--notes-surface-strong);
+  }
+}
+
+.music-notes-series {
+  margin-top: 2.75rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--notes-border);
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+
+  .grid > * {
+    min-height: 0;
+    height: auto;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--notes-border);
+    border-radius: 1rem;
+    background: var(--notes-surface);
+    box-shadow: none;
+  }
+
+  .grid > a {
+    color: var(--notes-ink);
+  }
+
+  .grid > a:hover {
+    border-color: var(--notes-border-strong);
+    background: var(--notes-surface-strong);
   }
 }
 
 @media (max-width: 767px) {
+  .music-notes-maincard {
+    border-radius: 1.35rem;
+  }
+
+  .music-notes-maincard > div:first-child {
+    padding: 2rem 1.35rem 0.95rem;
+
+    h1 {
+      font-size: clamp(1.9rem, 10vw, 2.7rem);
+    }
+  }
+
+  .music-notes-maincard > div:last-child {
+    padding: 1.2rem 1rem 2rem;
+  }
+
+  .music-notes-body {
+    padding-top: 1.6rem;
+  }
+
   .music-notes-prose {
-    h2 {
-      @apply mt-10 mb-4 text-xl;
+    .music-notes-intro {
+      margin-bottom: 2.1rem;
+      padding: 1rem 1rem 1.05rem 1.1rem;
     }
 
-    .music-notes-intro,
-    .song-entry {
-      @apply rounded-2xl px-4 py-4;
+    h2 {
+      margin-top: 2.7rem;
+      padding-top: 1.05rem;
+      font-size: 1.45rem;
     }
 
     .lyric-head {
-      @apply hidden;
+      display: none;
     }
 
     .lyric-row {
-      @apply grid-cols-1;
-      transform: none !important;
+      grid-template-columns: 1fr;
     }
 
     .lyric-original {
-      @apply border-b;
-      border-color: oklch(var(--bc) / 0.08);
+      border-bottom: 1px solid var(--notes-border);
     }
 
     .lyric-original::before,
     .lyric-translation::before {
-      @apply mb-2 block text-[0.7rem] font-semibold tracking-widest text-base-content/45;
+      display: block;
+      margin-bottom: 0.45rem;
+      color: var(--notes-soft);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
     }
 
     .lyric-original::before {
       content: "\539F\6587";
     }
 
-    .lyric-translation::before {
-      content: "\7FFB\8BD1";
+    .lyric-translation {
+      border-left: 0;
     }
 
-    .lyric-translation {
-      border-left: none;
+    .lyric-translation::before {
+      content: "\7FFB\8BD1";
     }
 
     .song-figure,
     .song-figure-compact img,
     .song-figure-medium img {
       width: 100%;
+    }
+  }
+
+  .music-notes-license {
+    .card-body {
+      padding: 1.25rem 1.1rem 1rem;
     }
   }
 }
