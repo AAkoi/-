@@ -671,79 +671,182 @@ mark.frosti-mark {
 }
 
 .music-notes-prose {
+  --music-paper: color-mix(in oklab, oklch(var(--b1)) 88%, oklch(var(--wa)) 12%);
+  --music-paper-strong: color-mix(in oklab, oklch(var(--b1)) 80%, oklch(var(--wa)) 20%);
+  --music-ink: color-mix(in oklab, oklch(var(--bc)) 82%, oklch(var(--b1)) 18%);
+  --music-muted: color-mix(in oklab, oklch(var(--bc)) 58%, oklch(var(--b1)) 42%);
+  --music-accent: color-mix(in oklab, oklch(var(--a)) 62%, oklch(var(--p)) 38%);
+
   h2 {
-    @apply mt-12 mb-5 border-l-4 border-primary pl-4 text-2xl font-semibold;
+    @apply mt-14 mb-5 pl-4 text-2xl font-semibold;
+    border-left: 4px solid color-mix(in oklab, var(--music-accent) 70%, white 30%);
+    color: var(--music-ink);
   }
 
   .music-notes-intro {
-    @apply mb-10 rounded-3xl border border-base-300/30 bg-base-200/40 px-5 py-5 shadow-sm;
+    @apply mb-10 rounded-[1.75rem] border px-6 py-5 shadow-sm;
+    border-color: oklch(var(--bc) / 0.1);
     background:
-      radial-gradient(circle at top right, oklch(var(--a) / 0.12), transparent 38%),
-      linear-gradient(135deg, oklch(var(--b2) / 0.8), oklch(var(--b1) / 0.96));
+      radial-gradient(circle at top right, color-mix(in oklab, var(--music-accent) 24%, transparent) 0%, transparent 42%),
+      linear-gradient(135deg, color-mix(in oklab, var(--music-paper) 88%, white 12%), oklch(var(--b1) / 0.98));
 
     p {
-      @apply m-0 text-base leading-8 text-base-content/80;
+      @apply m-0 text-base leading-8;
+      color: var(--music-muted);
     }
   }
 
   .song-entry {
-    @apply my-6 rounded-3xl border border-base-300/30 p-5 shadow-sm;
+    @apply relative my-7 overflow-hidden rounded-[1.8rem] border px-6 py-6 shadow-sm;
+    border-color: oklch(var(--bc) / 0.1);
     background:
-      linear-gradient(180deg, oklch(var(--b1) / 0.98), oklch(var(--b2) / 0.72)),
-      radial-gradient(circle at top left, oklch(var(--p) / 0.08), transparent 34%);
+      radial-gradient(circle at top left, color-mix(in oklab, var(--music-accent) 14%, transparent) 0%, transparent 34%),
+      linear-gradient(180deg, oklch(var(--b1) / 0.99), color-mix(in oklab, var(--music-paper) 80%, oklch(var(--b1)) 20%));
+  }
+
+  .song-entry::before {
+    content: "";
+    @apply absolute left-0 top-0 h-px w-full;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--music-accent) 60%, white 40%), transparent);
   }
 
   .song-entry > p {
-    @apply my-4 text-[1rem] leading-8 text-base-content/80;
+    @apply my-4 text-[1rem] leading-8;
+    color: var(--music-muted);
+    text-wrap: pretty;
   }
 
   .song-source {
-    @apply inline-flex flex-wrap items-center gap-2 rounded-full border border-base-300/30 bg-base-100/80 px-4 py-2 text-sm text-base-content/70;
+    @apply inline-flex flex-wrap items-center gap-2 rounded-full border px-4 py-2 text-sm;
+    border-color: oklch(var(--bc) / 0.1);
+    background: color-mix(in oklab, var(--music-paper) 84%, white 16%);
+    color: var(--music-muted);
+    letter-spacing: 0.02em;
   }
 
   .lyric-stack {
-    @apply mt-5 overflow-hidden rounded-2xl border border-base-300/30 bg-base-100/70;
+    @apply relative mt-5 grid gap-3 overflow-hidden rounded-[1.6rem] border p-3;
+    border-color: oklch(var(--bc) / 0.1);
+    background:
+      linear-gradient(180deg, color-mix(in oklab, var(--music-paper) 88%, white 12%), color-mix(in oklab, var(--music-paper-strong) 78%, white 22%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+
+  .lyric-stack::before {
+    content: "";
+    @apply absolute left-6 right-6 top-0 h-px;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--music-accent) 45%, white 55%), transparent);
   }
 
   .lyric-head {
-    @apply hidden bg-base-200/80 px-4 py-3 text-xs font-semibold tracking-widest text-base-content/50 md:grid md:grid-cols-2;
+    @apply hidden px-4 py-2 text-[0.72rem] font-semibold tracking-[0.24em] md:grid md:grid-cols-[1.05fr_0.95fr];
+    color: color-mix(in oklab, var(--music-muted) 82%, white 18%);
   }
 
   .lyric-row {
-    @apply grid gap-px bg-base-300/20 md:grid-cols-2;
+    @apply grid overflow-hidden rounded-[1.2rem] border transition-all duration-300 md:grid-cols-[1.05fr_0.95fr];
+    border-color: oklch(var(--bc) / 0.08);
+    background: rgb(255 255 255 / 0.38);
+    box-shadow: 0 10px 24px rgb(15 23 42 / 0.04);
   }
 
-  .lyric-row + .lyric-row {
-    @apply border-t border-base-300/20;
+  .lyric-row:hover {
+    transform: translateX(4px);
+    box-shadow:
+      -3px 0 0 color-mix(in oklab, var(--music-accent) 52%, transparent),
+      0 16px 28px rgb(15 23 42 / 0.07);
   }
 
   .lyric-row p {
-    @apply m-0 px-4 py-4 leading-7;
+    @apply m-0 px-5 py-4 leading-8;
+    text-wrap: pretty;
   }
 
   .lyric-original {
-    @apply bg-base-100 font-medium text-base-content/90;
+    @apply font-medium;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.78));
+    color: var(--music-ink);
+    font-family: "Noto Serif JP", "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
+    letter-spacing: 0.03em;
   }
 
   .lyric-translation {
-    @apply bg-base-100/80 text-base-content/75;
+    border-left: 1px dashed oklch(var(--bc) / 0.12);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.58));
+    color: var(--music-muted);
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
   }
 
   .lyric-row-emphasis .lyric-original,
   .lyric-row-emphasis .lyric-translation {
-    background: color-mix(in oklab, oklch(var(--wa)) 10%, oklch(var(--b1)) 90%);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--music-paper-strong) 84%, white 16%), color-mix(in oklab, var(--music-paper) 88%, white 12%));
+  }
+
+  a {
+    @apply rounded-[0.35rem] px-1 transition-all duration-300;
+    color: color-mix(in oklab, var(--music-accent) 78%, var(--music-ink) 22%);
+    text-decoration: none;
+    background:
+      linear-gradient(180deg, transparent 0 58%, color-mix(in oklab, var(--music-accent) 18%, white 82%) 58% 100%);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  a:hover {
+    color: color-mix(in oklab, var(--music-accent) 88%, black 12%);
+    background:
+      linear-gradient(180deg, transparent 0 52%, color-mix(in oklab, var(--music-accent) 28%, white 72%) 52% 100%);
+  }
+
+  strong {
+    @apply font-semibold;
+    color: var(--music-ink);
+    background:
+      linear-gradient(180deg, transparent 0 60%, color-mix(in oklab, var(--music-accent) 16%, white 84%) 60% 100%);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  mark.frosti-mark {
+    @apply font-semibold;
+    background: color-mix(in oklab, var(--music-accent) 18%, white 82%);
+    color: color-mix(in oklab, var(--music-accent) 68%, black 32%);
+  }
+
+  .song-thesis {
+    @apply rounded-2xl pl-4 text-[1.02rem];
+    margin-block: 1.1rem;
+    border-left: 3px solid color-mix(in oklab, var(--music-accent) 52%, white 48%);
+    color: var(--music-ink);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--music-accent) 8%, white 92%), transparent 70%);
   }
 
   .song-figure {
-    @apply my-5 overflow-hidden rounded-2xl border border-base-300/30 bg-base-100/80;
+    @apply my-6 rounded-[1.5rem] border px-4 py-4 text-center;
+    border-color: oklch(var(--bc) / 0.1);
+    background:
+      radial-gradient(circle at center, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.72));
 
     img {
-      @apply m-0 block w-full;
+      @apply m-0 block rounded-[1.2rem];
+      width: min(100%, 36rem);
+      margin-inline: auto;
+      box-shadow: 0 18px 32px rgb(15 23 42 / 0.09);
     }
 
     figcaption {
-      @apply px-4 py-3 text-sm text-base-content/60;
+      @apply px-2 pb-1 pt-4 text-sm;
+      color: color-mix(in oklab, var(--music-muted) 88%, white 12%);
+      letter-spacing: 0.04em;
     }
+  }
+
+  .song-figure-compact img {
+    width: min(62%, 22rem);
+  }
+
+  .song-figure-medium img {
+    width: min(78%, 30rem);
   }
 }
 
@@ -764,10 +867,12 @@ mark.frosti-mark {
 
     .lyric-row {
       @apply grid-cols-1;
+      transform: none !important;
     }
 
     .lyric-original {
-      @apply border-b border-base-300/20;
+      @apply border-b;
+      border-color: oklch(var(--bc) / 0.08);
     }
 
     .lyric-original::before,
@@ -781,6 +886,16 @@ mark.frosti-mark {
 
     .lyric-translation::before {
       content: "\7FFB\8BD1";
+    }
+
+    .lyric-translation {
+      border-left: none;
+    }
+
+    .song-figure,
+    .song-figure-compact img,
+    .song-figure-medium img {
+      width: 100%;
     }
   }
 }
