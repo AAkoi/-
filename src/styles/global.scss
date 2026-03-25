@@ -670,6 +670,121 @@ mark.frosti-mark {
   }
 }
 
+.music-notes-prose {
+  h2 {
+    @apply mt-12 mb-5 border-l-4 border-primary pl-4 text-2xl font-semibold;
+  }
+
+  .music-notes-intro {
+    @apply mb-10 rounded-3xl border border-base-300/30 bg-base-200/40 px-5 py-5 shadow-sm;
+    background:
+      radial-gradient(circle at top right, oklch(var(--a) / 0.12), transparent 38%),
+      linear-gradient(135deg, oklch(var(--b2) / 0.8), oklch(var(--b1) / 0.96));
+
+    p {
+      @apply m-0 text-base leading-8 text-base-content/80;
+    }
+  }
+
+  .song-entry {
+    @apply my-6 rounded-3xl border border-base-300/30 p-5 shadow-sm;
+    background:
+      linear-gradient(180deg, oklch(var(--b1) / 0.98), oklch(var(--b2) / 0.72)),
+      radial-gradient(circle at top left, oklch(var(--p) / 0.08), transparent 34%);
+  }
+
+  .song-entry > p {
+    @apply my-4 text-[1rem] leading-8 text-base-content/80;
+  }
+
+  .song-source {
+    @apply inline-flex flex-wrap items-center gap-2 rounded-full border border-base-300/30 bg-base-100/80 px-4 py-2 text-sm text-base-content/70;
+  }
+
+  .lyric-stack {
+    @apply mt-5 overflow-hidden rounded-2xl border border-base-300/30 bg-base-100/70;
+  }
+
+  .lyric-head {
+    @apply hidden bg-base-200/80 px-4 py-3 text-xs font-semibold tracking-widest text-base-content/50 md:grid md:grid-cols-2;
+  }
+
+  .lyric-row {
+    @apply grid gap-px bg-base-300/20 md:grid-cols-2;
+  }
+
+  .lyric-row + .lyric-row {
+    @apply border-t border-base-300/20;
+  }
+
+  .lyric-row p {
+    @apply m-0 px-4 py-4 leading-7;
+  }
+
+  .lyric-original {
+    @apply bg-base-100 font-medium text-base-content/90;
+  }
+
+  .lyric-translation {
+    @apply bg-base-100/80 text-base-content/75;
+  }
+
+  .lyric-row-emphasis .lyric-original,
+  .lyric-row-emphasis .lyric-translation {
+    background: color-mix(in oklab, oklch(var(--wa)) 10%, oklch(var(--b1)) 90%);
+  }
+
+  .song-figure {
+    @apply my-5 overflow-hidden rounded-2xl border border-base-300/30 bg-base-100/80;
+
+    img {
+      @apply m-0 block w-full;
+    }
+
+    figcaption {
+      @apply px-4 py-3 text-sm text-base-content/60;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .music-notes-prose {
+    h2 {
+      @apply mt-10 mb-4 text-xl;
+    }
+
+    .music-notes-intro,
+    .song-entry {
+      @apply rounded-2xl px-4 py-4;
+    }
+
+    .lyric-head {
+      @apply hidden;
+    }
+
+    .lyric-row {
+      @apply grid-cols-1;
+    }
+
+    .lyric-original {
+      @apply border-b border-base-300/20;
+    }
+
+    .lyric-original::before,
+    .lyric-translation::before {
+      @apply mb-2 block text-[0.7rem] font-semibold tracking-widest text-base-content/45;
+    }
+
+    .lyric-original::before {
+      content: "\539F\6587";
+    }
+
+    .lyric-translation::before {
+      content: "\7FFB\8BD1";
+    }
+  }
+}
+
 /* Pagefind UI customization with oklch colors */
 #pagefind-search {
   --pagefind-ui-scale: 1;

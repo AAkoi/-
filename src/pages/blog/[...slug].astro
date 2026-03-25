@@ -50,6 +50,7 @@ const prevSeriesPost = currentSeriesIndex > 0 ? seriesPosts[currentSeriesIndex -
 const nextSeriesPost = currentSeriesIndex >= 0 && currentSeriesIndex < seriesPosts.length - 1
   ? seriesPosts[currentSeriesIndex + 1]
   : null;
+const isMusicNotesPost = encodeURIComponent(blog.slug).includes("%E9%9F%B3%E4%B9%90%E7%89%A9%E8%AF%AD");
 ---
 
 <BaseLayout
@@ -72,7 +73,13 @@ const nextSeriesPost = currentSeriesIndex >= 0 && currentSeriesIndex < seriesPos
     </div>
 
     <div class="mt-8">
-      <div id="content" class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto">
+      <div
+        id="content"
+        class:list={[
+          "prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto",
+          isMusicNotesPost && "music-notes-prose",
+        ]}
+      >
         <Content />
         <License
           url={url}
