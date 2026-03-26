@@ -78,11 +78,12 @@ const mainCardExtraClasses = isMusicNotesPost ? "music-notes-maincard" : "";
                 badge={blog.data.badge}
                 word={remarkPluginFrontmatter.totalCharCount}
                 time={remarkPluginFrontmatter.readingTime}
+                variant="editorial"
               />
             </div>
 
             <div class="music-notes-postfilter">
-              <PostFilter categories={blog.data.categories} tags={blog.data.tags} />
+              <PostFilter categories={blog.data.categories} tags={blog.data.tags} variant="editorial" />
             </div>
           </div>
 
@@ -110,75 +111,80 @@ const mainCardExtraClasses = isMusicNotesPost ? "music-notes-maincard" : "";
           </div>
         </div>
       ) : (
-        <>
-          <PostInfo
-            pubDate={displayDate}
-            badge={blog.data.badge}
-            word={remarkPluginFrontmatter.totalCharCount}
-            time={remarkPluginFrontmatter.readingTime}
-          />
+        <article class="article-shell">
+          <div class="article-meta not-prose">
+            <PostInfo
+              pubDate={displayDate}
+              badge={blog.data.badge}
+              word={remarkPluginFrontmatter.totalCharCount}
+              time={remarkPluginFrontmatter.readingTime}
+              variant="editorial"
+            />
 
-          <div class="mb-6">
-            <PostFilter categories={blog.data.categories} tags={blog.data.tags} />
+            <PostFilter categories={blog.data.categories} tags={blog.data.tags} variant="editorial" />
           </div>
 
-          <div class="mt-8">
-            <div id="content" class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto">
+          <div class="article-body">
+            <div
+              id="content"
+              class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto article-prose"
+            >
               <Content />
-              <License
-                url={url}
-                title={blog.data.title}
-                image={blog.data.image}
-                pubDate={blog.data.pubDate}
-                badge={blog.data.badge}
-                categories={blog.data.categories}
-                tags={blog.data.tags}
-                word={remarkPluginFrontmatter.totalCharCount}
-                time={remarkPluginFrontmatter.readingTime}
-              />
-              {
-                seriesLabel && (
-                  <div class="not-prose mt-8 rounded-2xl border border-base-300/30 bg-base-200/40 p-5">
-                    <div class="mb-4 flex items-center justify-between gap-3">
-                      <div>
-                        <p class="text-sm font-semibold text-primary">{seriesLabel}</p>
-                        <p class="text-sm text-base-content/70">
-                          第 {currentSeriesIndex + 1} 篇 / 共 {seriesPosts.length} 篇
-                        </p>
-                      </div>
-                    </div>
-                    <div class="grid gap-3 md:grid-cols-2">
-                      {
-                        prevSeriesPost
-                          ? (
-                              <a href={`/blog/${prevSeriesPost.slug}`} class="btn h-auto min-h-0 justify-start rounded-xl border-base-300/30 bg-base-100 px-4 py-4 text-left transition hover:border-primary/40 hover:-translate-y-0.5">
-                                <div>
-                                  <p class="text-xs text-base-content/60">上一篇</p>
-                                  <p class="mt-1 font-medium text-base-content">{prevSeriesPost.data.title}</p>
-                                </div>
-                              </a>
-                            )
-                          : <div class="rounded-xl border border-dashed border-base-300/30 p-4 text-sm text-base-content/50">已经是本专栏第一篇</div>
-                      }
-                      {
-                        nextSeriesPost
-                          ? (
-                              <a href={`/blog/${nextSeriesPost.slug}`} class="btn btn-primary h-auto min-h-0 justify-start rounded-xl px-4 py-4 text-left">
-                                <div>
-                                  <p class="text-xs text-primary-content/80">下一篇</p>
-                                  <p class="mt-1 font-medium text-primary-content">{nextSeriesPost.data.title}</p>
-                                </div>
-                              </a>
-                            )
-                          : <div class="rounded-xl border border-dashed border-base-300/30 p-4 text-sm text-base-content/50">已经是本专栏最后一篇</div>
-                      }
-                    </div>
-                  </div>
-                )
-              }
             </div>
           </div>
-        </>
+
+          <div class="article-footer not-prose">
+            <License
+              url={url}
+              title={blog.data.title}
+              image={blog.data.image}
+              pubDate={blog.data.pubDate}
+              badge={blog.data.badge}
+              categories={blog.data.categories}
+              tags={blog.data.tags}
+              word={remarkPluginFrontmatter.totalCharCount}
+              time={remarkPluginFrontmatter.readingTime}
+            />
+
+            {
+              seriesLabel && (
+                <section class="article-series">
+                  <div class="article-series-head">
+                    <div>
+                      <p class="article-series-kicker">{seriesLabel}</p>
+                      <p class="article-series-meta">
+                        第 {currentSeriesIndex + 1} 篇 / 共 {seriesPosts.length} 篇
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="article-series-grid">
+                    {
+                      prevSeriesPost
+                        ? (
+                            <a href={`/blog/${prevSeriesPost.slug}`} class="article-series-link">
+                              <span class="article-series-label">上一篇</span>
+                              <span class="article-series-title">{prevSeriesPost.data.title}</span>
+                            </a>
+                          )
+                        : <div class="article-series-placeholder">已经是本专栏第一篇</div>
+                    }
+                    {
+                      nextSeriesPost
+                        ? (
+                            <a href={`/blog/${nextSeriesPost.slug}`} class="article-series-link article-series-link-next">
+                              <span class="article-series-label">下一篇</span>
+                              <span class="article-series-title">{nextSeriesPost.data.title}</span>
+                            </a>
+                          )
+                        : <div class="article-series-placeholder">已经是本专栏最后一篇</div>
+                    }
+                  </div>
+                </section>
+              )
+            }
+          </div>
+        </article>
       )
     }
   </MainCard>

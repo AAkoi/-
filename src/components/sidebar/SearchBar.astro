@@ -4,7 +4,7 @@ import { Icon } from "astro-icon/components";
 import { t } from "@config";
 ---
 
-<Card>
+<Card class="editorial-search-card">
   <div class="p-4">
     <form action="/blog/search" method="get" class="relative w-full">
       <div class="search-container w-full relative">
@@ -12,15 +12,15 @@ import { t } from "@config";
           type="text"
           name="q"
           placeholder={t("label.search") || "Search..."}
-          class="input input-bordered w-full pl-10 pr-16 py-2"
+          class="input input-bordered editorial-search-input w-full pl-10 pr-14 py-2"
           aria-label={t("label.search") || "Search"}
         />
         <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-          <Icon name="lucide:search" class="w-5 h-5" />
+          <Icon name="lucide:search" class="w-4 h-4" />
         </div>
         <button
           type="submit"
-          class="absolute right-2 top-1/2 transform -translate-y-1/2 p-2"
+          class="editorial-search-submit absolute right-2 top-1/2 -translate-y-1/2"
           aria-label={t("label.search") || "Search"}
         >
           <Icon name="lucide:arrow-right" class="w-4 h-4" />
@@ -31,15 +31,24 @@ import { t } from "@config";
 </Card>
 
 <script>
-  // Focus search input when pressing '/' key
-  document.addEventListener("keydown", (e) => {
-    const target = e.target as HTMLElement;
-    if (e.key === "/" && target && target.tagName !== "INPUT" && target.tagName !== "TEXTAREA") {
-      e.preventDefault();
+  const setupSearchShortcut = () => {
+    const globalWindow = window;
+    if (globalWindow.__frostiSearchShortcutBound) return;
+
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      if (event.key !== "/") return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+
+      event.preventDefault();
       const searchInput = document.querySelector('input[name="q"]');
-      if (searchInput) {
-        (searchInput as HTMLInputElement).focus();
+      if (searchInput instanceof HTMLInputElement) {
+        searchInput.focus();
       }
-    }
-  });
+    });
+
+    globalWindow.__frostiSearchShortcutBound = true;
+  };
+
+  document.addEventListener("astro:page-load", setupSearchShortcut);
 </script>

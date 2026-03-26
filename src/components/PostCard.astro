@@ -3,11 +3,14 @@ import { Image } from "astro:assets";
 import dayjs from "@utils/dayjs";
 import { DATE_FORMAT } from "@config";
 import type { PostData } from "@interfaces/data";
-import Heading from "./widgets/Heading.astro";
 import PostInfo from "./widgets/PostInfo.astro";
 import PostFilter from "./widgets/PostFilter.astro";
-import Card from "./temple/Card.astro";
-import { Icon } from "astro-icon/components";
+
+interface Props extends PostData {
+  variant?: "feature" | "stream";
+  imageLoading?: "eager" | "lazy";
+  className?: string;
+}
 
 const {
   title,
@@ -20,44 +23,47 @@ const {
   word = "0",
   time = "0",
   url = decodeURIComponent(Astro.url.toString()),
-} = Astro.props as PostData;
+  variant = "stream",
+  imageLoading = "lazy",
+  className = "",
+} = Astro.props as Props;
 
 const displayDate = pubDate ? dayjs(pubDate).format(DATE_FORMAT) : "";
+const isFeature = variant === "feature";
+const imageSizes = isFeature ? "(min-width: 1024px) 38vw, 100vw" : "(min-width: 768px) 220px, 100vw";
 ---
 
-<Card class="overflow-hidden">
-  <div class="flex flex-col lg:flex-row">
-    <!-- Content Section -->
-    <div class="flex-1 p-6 overflow-hidden bg-base-100 lg:order-1 order-2 flex flex-col justify-between">
-      <div>
-        <PostInfo pubDate={displayDate} badge={badge} word={word} time={time} />
-        <Heading url={url} title={title}>{title}</Heading>
-        <p class="text-sm text-base-content/70 mb-4">{description}</p>
-      </div>
-      <PostFilter categories={categories} tags={tags} />
-    </div>
-
-    <!-- Image Section -->
-    {
-      image && (
-        <a href={url} class="relative lg:w-2/5 aspect-video lg:aspect-auto overflow-hidden lg:order-2 order-1 group">
-          <div class="absolute inset-0 bg-black/0 group-hover:bg-black/60 z-10 transition-all duration-300 flex items-center justify-center">
-            <Icon
-              name="lucide:arrow-right"
-              class="w-12 h-12 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 transform group-hover:translate-x-2"
-            />
-          </div>
-          <Image
-            src={image}
-            alt={title}
-            width={800}
-            height={400}
-            format="webp"
-            loading="eager"
-            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-          />
-        </a>
-      )
-    }
+<article
+  class:list={[
+    "editorial-post-card",
+    isFeature && "editorial-post-card-feature",
+    !image && "editorial-post-card-no-image",
+    className,
+  ]}
+>
+  <div class="editorial-post-copy">
+    <PostInfo pubDate={displayDate} badge={badge} word={word} time={time} variant="editorial" />
+    <a href={url} class="editorial-post-title-link">
+      <h2 class="editorial-post-title">{title}</h2>
+    </a>
+    {description && <p class="editorial-post-description">{description}</p>}
+    <PostFilter categories={categories} tags={tags} variant="editorial" showEmpty={false} />
   </div>
-</Card>
+
+  {
+    image && (
+      <a href={url} class="editorial-post-media" aria-label={title}>
+        <Image
+          src={image}
+          alt={title}
+          width={isFeature ? 960 : 560}
+          height={isFeature ? 600 : 360}
+          format="webp"
+          loading={imageLoading}
+          sizes={imageSizes}
+          class="editorial-post-image"
+        />
+      </a>
+    )
+  }
+</article>

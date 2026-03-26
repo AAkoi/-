@@ -1,8 +1,6 @@
 ---
 import { SITE_TAB, SITE_DESCRIPTION, SITE_FAVICON, SITE_LANGUAGE, SITE_THEME } from "@config";
 import { ClientRouter } from "astro:transitions";
-import ElementCrossing from "astro-vtbot/components/ElementCrossing.astro";
-import PointerOnNavigation from "astro-vtbot/components/PointerOnNavigation.astro";
 import Header from "@components/Header.astro";
 import Sidebar from "@components/Sidebar.astro";
 import Footer from "@components/Footer.astro";
@@ -16,8 +14,6 @@ const { title, image, description = SITE_DESCRIPTION, headings = [], showTOC = f
 <html lang={SITE_LANGUAGE} class="bg-base-300" data-theme={SITE_THEME.light} data-theme-type="light">
   <head>
     <ClientRouter />
-    <ElementCrossing />
-    <PointerOnNavigation />
     <Header title={title} description={description} favicon={SITE_FAVICON} image={image} />
     <title>{`${title} - ${SITE_TAB}`}</title>
 
@@ -48,23 +44,22 @@ const { title, image, description = SITE_DESCRIPTION, headings = [], showTOC = f
     </script>
   </head>
 
-  <body class="flex flex-col min-h-screen" {...isIndexed ? { "data-pagefind-body": true } : {}}>
+  <body class="site-body flex min-h-screen flex-col" {...isIndexed ? { "data-pagefind-body": true } : {}}>
     <Navbar />
 
-    <div class="max-w-6xl mx-auto w-full flex-grow">
-      <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-4 gap-4 p-4 h-full">
-        <main
-          class="col-span-1 md:col-span-4 lg:col-span-3 bg-transparent order-1 md:order-2 mt-16 md:mt-0 flex flex-col gap-4"
-        >
-          <div class="flex-grow flex flex-col gap-4">
+    <div class="site-shell max-w-[1200px] mx-auto w-full flex-grow">
+      <div class="site-grid grid grid-cols-1 gap-5 px-4 pb-6 pt-4 md:grid-cols-[280px_minmax(0,1fr)] md:px-5">
+        <aside class="site-aside hidden md:block">
+          <Sidebar headings={headings} showTOC={showTOC} />
+          <slot name="sidebar" />
+        </aside>
+
+        <main class="site-main mt-20 md:mt-0">
+          <div class="site-main-inner">
             <slot />
           </div>
           <Footer />
         </main>
-        <aside class="col-span-1 bg-transparent order-2 md:order-1 md:top-4">
-          <Sidebar headings={headings} showTOC={showTOC} />
-          <slot name="sidebar" />
-        </aside>
       </div>
     </div>
 
@@ -82,53 +77,42 @@ const { title, image, description = SITE_DESCRIPTION, headings = [], showTOC = f
     </script>
 
     <script is:inline>
-      document.addEventListener("astro:page-load", () => {
-        document.querySelectorAll(".btn-copy").forEach((button) => {
-          button.addEventListener("click", async () => {
-            const codeBlock = button.closest(".frosti-code");
-            const code = codeBlock.querySelector("code").textContent;
-            const copyIcon = button.querySelector(".frosti-code-toolbar-copy-icon");
-            const successIcon = button.querySelector(".frosti-code-toolbar-copy-success");
-            try {
-              await navigator.clipboard.writeText(code);
-              copyIcon.classList.add("hidden");
-              successIcon.classList.remove("hidden");
-              button.classList.add("copy-success");
-              setTimeout(() => {
-                copyIcon.classList.remove("hidden");
-                successIcon.classList.add("hidden");
-                button.classList.remove("copy-success");
-              }, 2000);
-            } catch (err) {
-              console.error("Failed to copy:", err);
-            }
-          });
-        });
-      });
-    </script>
+      const setupCopyButtons = () => {
+        const globalWindow = window;
+        if (globalWindow.__frostiCopyBound) return;
 
-    <style is:inline>
-      .btn-copy {
-        position: relative;
-        overflow: hidden;
-      }
-      .copy-success {
-        animation: pulse 0.5s ease-in-out;
-      }
-      .frosti-code-toolbar-copy-success svg {
-        color: #10b981;
-      }
-      @keyframes pulse {
-        0% {
-          transform: scale(1);
-        }
-        50% {
-          transform: scale(1.1);
-        }
-        100% {
-          transform: scale(1);
-        }
-      }
-    </style>
+        document.addEventListener("click", async (event) => {
+          const target = event.target;
+          const button = target instanceof Element ? target.closest(".btn-copy") : null;
+          if (!button) return;
+
+          const codeBlock = button.closest(".frosti-code");
+          const code = codeBlock?.querySelector("code")?.textContent;
+          const copyIcon = button.querySelector(".frosti-code-toolbar-copy-icon");
+          const successIcon = button.querySelector(".frosti-code-toolbar-copy-success");
+
+          if (!code) return;
+
+          try {
+            await navigator.clipboard.writeText(code);
+            copyIcon?.classList.add("hidden");
+            successIcon?.classList.remove("hidden");
+            button.classList.add("copy-success");
+
+            setTimeout(() => {
+              copyIcon?.classList.remove("hidden");
+              successIcon?.classList.add("hidden");
+              button.classList.remove("copy-success");
+            }, 1600);
+          } catch (err) {
+            console.error("Failed to copy:", err);
+          }
+        });
+
+        globalWindow.__frostiCopyBound = true;
+      };
+
+      document.addEventListener("astro:page-load", setupCopyButtons);
+    </script>
   </body>
 </html>

@@ -13,17 +13,18 @@ interface Props {
   showTOC?: boolean;
 }
 
-// Get headings from parent component or page
 const { headings = [], showTOC = true } = Astro.props as Props;
 ---
 
-<div class="relative mb-4">
-  <ProfileBar />
-</div>
-<div class="relative mb-4">
-  <SearchBar />
-</div>
-<div class="md:sticky md:top-4">
-  <ToolBar />
-  <TOCBar headings={headings} showTOC={showTOC} />
+<div class="site-sidebar-stack">
+  <div class="relative">
+    <ProfileBar />
+  </div>
+  <div class="relative">
+    <SearchBar />
+  </div>
+  <div class="md:sticky md:top-5">
+    <ToolBar />
+    <TOCBar headings={headings} showTOC={showTOC} />
+  </div>
 </div>

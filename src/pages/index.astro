@@ -3,6 +3,12 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { Icon } from "astro-icon/components";
 import MainCard from "@/components/MainCard.astro";
 import FeatureCard from "@/components/mdx/FeatureCard.astro";
+import PostStream from "@/components/PostStream.astro";
+import EditorialUtilityRail from "@/components/EditorialUtilityRail.astro";
+import { getAllPosts, getPostsWithStats, sortPostsByPinAndDate } from "@utils/blogUtils";
+
+const posts = await getPostsWithStats(sortPostsByPinAndDate(await getAllPosts()));
+const homePosts = posts.slice(0, 6);
 ---
 
 <BaseLayout title="Home">
@@ -12,94 +18,89 @@ import FeatureCard from "@/components/mdx/FeatureCard.astro";
     textOverlay="首页"
     infoIcon="lucide:eye"
     image="/image/background/home.webp"
-    extraClasses="hero-cool-anime"
+    extraClasses="home-maincard"
   >
-    <div class="space-y-8">
-      <!-- Hero Section -->
-      <section class="py-6">
-        <div class="flex flex-col items-center text-center">
-          <h1
-            class="text-4xl font-bold mb-4 bg-gradient-to-r from-purple-500 via-blue-500 to-pink-500 bg-clip-text text-transparent leading-loose"
-          >
-             Blueaoi の領域
-          </h1>
-          <p class="text-xl text-base-content/70 max-w-3xl mb-8 font-light tracking-wide">
-            硬件・嵌入式・技术探索的记录空间
-          </p>
-          <div class="flex flex-wrap gap-4 justify-center">
-            <a href="/blog" class="btn btn-primary gap-2 btn-shine-effect">
-              <Icon name="lucide:book-open" class="w-5 h-5" />
-              <span>查看文章</span>
-            </a>
-            <a href="https://github.com/AAkoi" target="_blank" class="btn btn-outline gap-2">
-              <Icon name="lucide:github" class="w-5 h-5" />
-              <span>访问 GitHub</span>
-            </a>
+    <div class="home-editorial-layout">
+      <section class="home-intro">
+        <div class="home-intro-copy">
+          <h1 class="home-display-title">Blueaoi の領域</h1>
+          <p class="home-display-description">硬件・嵌入式・技术探索的记录空间</p>
+        </div>
+
+        <div class="home-intro-actions">
+          <a href="/blog" class="btn btn-primary gap-2">
+            <Icon name="lucide:book-open" class="w-5 h-5" />
+            <span>查看文章</span>
+          </a>
+          <a href="https://github.com/AAkoi" target="_blank" rel="noreferrer" class="btn btn-outline gap-2">
+            <Icon name="lucide:github" class="w-5 h-5" />
+            <span>访问 GitHub</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="editorial-section">
+        <div class="editorial-section-head">
+          <div>
+            <p class="editorial-section-kicker">最近更新</p>
+            <h2 class="editorial-section-title">最新文章</h2>
           </div>
+          <a href="/blog" class="editorial-section-action">进入博客</a>
         </div>
+
+        <PostStream posts={homePosts} showFeatured={true} featureImageLoading="lazy" />
       </section>
 
-      <!-- Features Section -->
-      <section class="py-6">
-        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <Icon name="lucide:sparkles" class="w-6 h-6 text-primary" />
-          <span>博客特点</span>
-        </h2>
+      <EditorialUtilityRail />
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <FeatureCard
-            title="硬件设计"
-            description="分享 PCB 设计、原理图绘制和硬件调试经验。"
-            icon="lucide:circuit-board"
-            color="oklch(0.65 0.2 280)"
-          />
-
-          <FeatureCard
-            title="嵌入式系统"
-            description="探索嵌入式软件开发编程。"
-            icon="lucide:microchip"
-            color="oklch(0.6 0.2 160)"
-          />
-
-
-          <FeatureCard
-            title="技术笔记"
-            description="整理技术文档、学习笔记和开发工具使用心得。"
-            icon="lucide:book-open"
-            color="oklch(0.8 0.2 80)"
-          />
-
-        </div>
-      </section>
-
-      <!-- 关于我 -->
-      <section class="py-6">
-        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <Icon name="lucide:user" class="w-6 h-6 text-primary" />
-          <span>关于我</span>
-        </h2>
-
-        <div class="card bg-base-200 p-6">
-          <div class="flex flex-col md:flex-row gap-6 items-center">
-            <div class="avatar anna-style group">
-              <div class="w-32 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2 transition-all duration-500 group-hover:ring-4 group-hover:ring-blue-400/50">
-                <img src="/profile.png" alt="AAkoi" class="object-cover" />
-              </div>
-              <!-- 呆毛/心情符号 -->
-              <div class="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:-translate-y-2 delay-100">
-                <span class="text-2xl animate-bounce inline-block">✨</span>
-              </div>
-              <div class="absolute bottom-0 -left-1 opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:-translate-x-2 delay-200">
-                 <span class="text-xl animate-pulse inline-block text-blue-400">💧</span>
-              </div>
+      <div class="home-secondary-grid">
+        <section class="editorial-secondary-panel">
+          <div class="editorial-section-head">
+            <div>
+              <p class="editorial-section-kicker">关注方向</p>
+              <h2 class="editorial-section-title">博客特点</h2>
             </div>
-            <div class="flex-1 text-center md:text-left">
-              <h3 class="text-2xl font-bold mb-2">AAkoi</h3>
-              <p class="text-base-content/80 mb-4">
-                热爱开源，喜欢分享技术心得。
-              </p>
-              <div class="flex gap-3 justify-center md:justify-start">
-                <a href="https://github.com/AAkoi" target="_blank" class="btn btn-sm btn-outline gap-2">
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <FeatureCard
+              title="硬件设计"
+              description="分享 PCB 设计、原理图绘制和硬件调试经验。"
+              icon="lucide:circuit-board"
+              color="oklch(0.65 0.2 280)"
+            />
+            <FeatureCard
+              title="嵌入式系统"
+              description="探索嵌入式软件开发编程。"
+              icon="lucide:microchip"
+              color="oklch(0.6 0.2 160)"
+            />
+            <FeatureCard
+              title="技术笔记"
+              description="整理技术文档、学习笔记和开发工具使用心得。"
+              icon="lucide:book-open"
+              color="oklch(0.8 0.2 80)"
+            />
+          </div>
+        </section>
+
+        <section class="editorial-secondary-panel home-profile-panel">
+          <div class="editorial-section-head">
+            <div>
+              <p class="editorial-section-kicker">关于</p>
+              <h2 class="editorial-section-title">关于我</h2>
+            </div>
+          </div>
+
+          <div class="home-profile-card">
+            <div class="home-profile-avatar">
+              <img src="/profile.png" alt="AAkoi" width="160" height="160" loading="lazy" />
+            </div>
+            <div class="home-profile-copy">
+              <h3>AAkoi</h3>
+              <p>热爱开源，喜欢分享技术心得。</p>
+              <div class="home-profile-actions">
+                <a href="https://github.com/AAkoi" target="_blank" rel="noreferrer" class="btn btn-sm btn-outline gap-2">
                   <Icon name="lucide:github" class="w-4 h-4" />
                   GitHub
                 </a>
@@ -110,44 +111,8 @@ import FeatureCard from "@/components/mdx/FeatureCard.astro";
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   </MainCard>
 </BaseLayout>
-
-<style>
-  /* 
-    💙 八奈见杏菜风格头像特效
-    关键词：吃货雷达、败犬蓝、元气Q弹、表情包
-  */
-  
-  .anna-style {
-    position: relative;
-    cursor: pointer;
-    /* 增加一点点击时的互动 */
-  }
-
-  .anna-style:active .rounded-full {
-    transform: scale(0.95) rotate(0deg) !important;
-    transition: transform 0.1s ease-out;
-  }
-
-  /* 悬停时的果冻弹跳 + 歪头杀 */
-  .anna-style:hover .rounded-full {
-    transform: scale(1.15) rotate(-6deg);
-    /* 使用高弹性贝塞尔曲线模拟“看到美食瞬间”的激动 */
-    transition: transform 0.6s cubic-bezier(0.68, -0.6, 0.32, 1.6);
-    box-shadow: 0 10px 30px -10px rgba(59, 130, 246, 0.5); /* 败犬蓝光晕 */
-  }
-
-  /* 内部图片的持续微动 - 模拟急不可耐/呼吸 */
-  .anna-style:hover img {
-    animation: anna-anticipation 1.5s ease-in-out infinite;
-  }
-
-  @keyframes anna-anticipation {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-2px); }
-  }
-</style>

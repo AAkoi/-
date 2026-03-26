@@ -1,0 +1,68 @@
+---
+import type { Post } from "@interfaces/data";
+import PostCard from "@components/PostCard.astro";
+
+interface Props {
+  posts: Post[];
+  showFeatured?: boolean;
+  featureImageLoading?: "eager" | "lazy";
+  className?: string;
+}
+
+const {
+  posts = [],
+  showFeatured = true,
+  featureImageLoading = "lazy",
+  className = "",
+} = Astro.props as Props;
+
+const featuredPost = showFeatured && posts.length > 0 ? posts[0] : null;
+const streamPosts = featuredPost ? posts.slice(1) : posts;
+---
+
+{
+  posts.length > 0 && (
+    <section class:list={["editorial-post-stream", className]}>
+      {
+        featuredPost && (
+          <PostCard
+            title={featuredPost.data.title}
+            image={featuredPost.data.image}
+            description={featuredPost.data.description}
+            url={`/blog/${featuredPost.slug}`}
+            pubDate={featuredPost.data.pubDate}
+            badge={featuredPost.data.badge}
+            categories={featuredPost.data.categories}
+            tags={featuredPost.data.tags}
+            word={featuredPost.remarkPluginFrontmatter.totalCharCount}
+            time={featuredPost.remarkPluginFrontmatter.readingTime}
+            variant="feature"
+            imageLoading={featureImageLoading}
+          />
+        )
+      }
+
+      {
+        streamPosts.length > 0 && (
+          <div class="editorial-post-stream-list">
+            {streamPosts.map((blog) => (
+              <PostCard
+                title={blog.data.title}
+                image={blog.data.image}
+                description={blog.data.description}
+                url={`/blog/${blog.slug}`}
+                pubDate={blog.data.pubDate}
+                badge={blog.data.badge}
+                categories={blog.data.categories}
+                tags={blog.data.tags}
+                word={blog.remarkPluginFrontmatter.totalCharCount}
+                time={blog.remarkPluginFrontmatter.readingTime}
+                variant="stream"
+              />
+            ))}
+          </div>
+        )
+      }
+    </section>
+  )
+}
