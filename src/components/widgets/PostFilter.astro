@@ -1,9 +1,10 @@
 ---
 import { t } from "@config";
-import type { PostData } from "@interfaces/data";
 import { Icon } from "astro-icon/components";
 
-interface Props extends PostData {
+interface Props {
+  categories?: string[];
+  tags?: string[];
   variant?: "default" | "editorial";
   className?: string;
   showEmpty?: boolean;

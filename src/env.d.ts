@@ -8,6 +8,15 @@ interface ImportMeta {
   };
 }
 
+interface Window {
+  __frostiCopyBound?: boolean;
+  __frostiMobileTocCleanup?: () => void;
+  __frostiScrollTopCleanup?: () => void;
+  __frostiSearchShortcutBound?: boolean;
+  __frostiThemeToggleBound?: boolean;
+  __frostiTocCleanup?: () => void;
+}
+
 declare module "dayjs" {
   interface Dayjs {
     format: (template?: string) => string;

@@ -1,9 +1,10 @@
 ---
 import { Image } from "astro:assets";
-import type { PostData } from "@interfaces/data";
 import Card from "@components/temple/Card.astro";
 
-interface Props extends PostData {
+interface Props {
+  title?: string;
+  image?: string;
   imageLoading?: "eager" | "lazy";
 }
 
@@ -18,7 +19,7 @@ const { title, image, imageLoading = "lazy" } = Astro.props as Props;
           src={image}
           width="1920"
           height="1080"
-          alt={title}
+          alt={title || ""}
           loading={imageLoading}
           sizes="(min-width: 1024px) 960px, 100vw"
           class="editorial-base-card-image"

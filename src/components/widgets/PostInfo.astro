@@ -1,9 +1,13 @@
 ---
 import { Icon } from "astro-icon/components";
-import { t } from "@config";
-import type { PostData } from "@interfaces/data";
+import { DATE_FORMAT, t } from "@config";
+import dayjs from "@utils/dayjs";
 
-interface Props extends PostData {
+interface Props {
+  pubDate?: string | Date;
+  badge?: string;
+  word?: string;
+  time?: string;
   variant?: "default" | "editorial";
   className?: string;
 }
@@ -16,15 +20,17 @@ const {
   variant = "default",
   className = "",
 } = Astro.props as Props;
+
+const displayDate = pubDate instanceof Date ? dayjs(pubDate).format(DATE_FORMAT) : pubDate;
 ---
 
 <div class:list={["post-info", variant === "editorial" && "post-info--editorial", className]}>
   <div class="post-info-main">
     {
-      pubDate && (
+      displayDate && (
         <span class="post-info-item">
           <Icon name="lucide:calendar" class="h-4 w-4 flex-shrink-0" />
-          <span>{pubDate}</span>
+          <span>{displayDate}</span>
         </span>
       )
     }

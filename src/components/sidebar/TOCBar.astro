@@ -42,7 +42,7 @@ const { headings = [], showTOC = true } = Astro.props as TOCBarProps;
     globalWindow.__frostiTocCleanup?.();
 
     const tocNav = document.querySelector(".toc-nav");
-    const tocLinks = Array.from(document.querySelectorAll(".toc-link"));
+    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".toc-link"));
     if (!(tocNav instanceof HTMLElement) || tocLinks.length === 0) return;
 
     const headingMap = new Map<string, HTMLElement>();
