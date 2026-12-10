@@ -28,12 +28,20 @@ export default defineConfig({
     },
   },
   integrations: [updateConfig(), expressiveCode({
-    themes: ["github-light-high-contrast", CODE_THEME],
+    themes: [CODE_THEME],
     useDarkModeMediaQuery: false,
-    themeCssSelector: (theme) => `[data-theme-type='${theme.type}']`,
     minSyntaxHighlightingColorContrast: 7,
     styleOverrides: {
-      borderRadius: "0.75rem",
+      borderRadius: "1.25rem",
+      codeBackground: "#0E1A3A",
+      borderColor: "#243666",
+      frames: {
+        editorBackground: "#0E1A3A",
+        terminalBackground: "#0E1A3A",
+        editorTabBarBackground: "#14234D",
+        terminalTitlebarBackground: "#14234D",
+        frameBoxShadowCssValue: "0 16px 36px -12px rgb(8 18 44 / 0.38)",
+      },
     },
   }), mdx(), icon(), terser({
     compress: true,

@@ -10,18 +10,24 @@ const currentPath = Astro.url.pathname;
 <Card class="sidebar-profile-card">
   <div class="sidebar-profile">
     <a href="/" class="sidebar-profile-brand">
-      <Image
-        class="sidebar-profile-avatar"
-        format="webp"
-        width={112}
-        height={112}
-        src={USER_AVATAR}
-        alt="Profile"
-        loading="lazy"
-      />
+      <span class="sidebar-profile-avatar-ring">
+        <Image
+          class="sidebar-profile-avatar"
+          format="webp"
+          width={112}
+          height={112}
+          src={USER_AVATAR}
+          alt="Profile"
+          loading="eager"
+        />
+      </span>
       <div class="sidebar-profile-copy">
         <p class="sidebar-profile-name">{USER_NAME}</p>
         <p class="sidebar-profile-description">{SITE_TITLE}</p>
+        <span class="sidebar-profile-status">
+          <span class="sidebar-profile-status-dot" aria-hidden="true"></span>
+          <span>ONLINE · LAB</span>
+        </span>
       </div>
     </a>
 

@@ -1,118 +1,247 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { Icon } from "astro-icon/components";
-import MainCard from "@/components/MainCard.astro";
+import { Image } from "astro:assets";
 import FeatureCard from "@/components/mdx/FeatureCard.astro";
 import PostStream from "@/components/PostStream.astro";
 import EditorialUtilityRail from "@/components/EditorialUtilityRail.astro";
+import dayjs from "@utils/dayjs";
 import { getAllPosts, getPostsWithStats, sortPostsByPinAndDate } from "@utils/blogUtils";
 
 const posts = await getPostsWithStats(sortPostsByPinAndDate(await getAllPosts()));
-const homePosts = posts.slice(0, 6);
+// Curate homepage feed to showcase all 3 card variants cleanly:
+// 1 lead Feature + 2 non-series Standard silhouette cards + 1 grouped series shelf (UCOSIII)
+const leadPost = posts[0];
+const nonSeriesPosts = posts.slice(1).filter((p) => !(p.data.categories || []).some((c: string) => c.includes("专栏"))).slice(0, 2);
+const ucosPosts = posts.slice(1).filter((p) => (p.data.categories || []).includes("UCOSIII专栏")).slice(0, 4);
+const homePosts = [leadPost, ...nonSeriesPosts, ...ucosPosts].filter(Boolean);
+
+const categorySet = new Set<string>();
+const tagSet = new Set<string>();
+posts.forEach((post) => {
+  (post.data.categories || []).forEach((c: string) => categorySet.add(c));
+  (post.data.tags || []).forEach((t: string) => tagSet.add(t));
+});
+
+const latestPostDate = posts.reduce<Date | null>((latest, post) => {
+  const d = post.data.pubDate ? new Date(post.data.pubDate) : null;
+  if (!d) return latest;
+  return !latest || d > latest ? d : latest;
+}, null);
+
+const latestFormatted = latestPostDate ? dayjs(latestPostDate).format("YYYY.MM.DD") : "—";
+const authorTopics = ["Zynq FPGA", "AD9361 SDR", "STM32", "BLDC / PCB", "uC/OS-III"];
 ---
 
 <BaseLayout title="Home">
-  <MainCard
-    title="真实与虚构的边界，在此解放"
-    description="记录技术探索与思维轨迹的观测点"
-    textOverlay="首页"
-    infoIcon="lucide:eye"
-    image="/image/background/home.webp"
-    extraClasses="home-maincard"
-  >
-    <div class="home-editorial-layout">
-      <section class="home-intro">
-        <div class="home-intro-copy">
-          <h1 class="home-display-title">Blueaoi の領域</h1>
-          <p class="home-display-description">硬件・嵌入式・技术探索的记录空间</p>
+  <div class="home-editorial-layout">
+    <!-- Unified Cinematic Observatory Hero -->
+    <section class="home-hero-stage" data-hero-stage>
+      <div class="home-hero-backdrop" aria-hidden="true">
+        <div class="home-hero-artwork-wrap">
+          <Image
+            src="/image/background/home.webp"
+            alt="Blueaoi の領域"
+            width={1600}
+            height={900}
+            format="webp"
+            loading="eager"
+            sizes="(min-width: 1280px) 1040px, 100vw"
+            class="home-hero-artwork"
+          />
         </div>
-
-        <div class="home-intro-actions">
-          <a href="/blog" class="btn btn-primary gap-2">
-            <Icon name="lucide:book-open" class="w-5 h-5" />
-            <span>查看文章</span>
-          </a>
-          <a href="https://github.com/AAkoi" target="_blank" rel="noreferrer" class="btn btn-outline gap-2">
-            <Icon name="lucide:github" class="w-5 h-5" />
-            <span>访问 GitHub</span>
-          </a>
+        <div class="home-hero-scrim"></div>
+        <div class="home-hero-sheen"></div>
+        <div class="home-hero-particles">
+          <span class="hero-mote hero-mote-1"></span>
+          <span class="hero-mote hero-mote-2"></span>
+          <span class="hero-mote hero-mote-3"></span>
+          <span class="hero-mote hero-mote-4"></span>
+          <span class="hero-mote hero-mote-5"></span>
+          <span class="hero-mote hero-mote-6"></span>
         </div>
-      </section>
+      </div>
 
-      <section class="editorial-section">
+      <!-- Subtle observatory registration marks -->
+      <div class="home-hero-topbar">
+        <span class="home-hero-signal">
+          <span class="home-hero-signal-dot" aria-hidden="true"></span>
+          <span>OBSERVATORY // 01</span>
+        </span>
+        <span class="home-hero-coords">FPGA · EMBEDDED · HARDWARE</span>
+      </div>
+
+      <!-- Main Hero Content placed cleanly in the open right negative space -->
+      <div class="home-hero-grid">
+        <div class="home-hero-spacer" aria-hidden="true"></div>
+
+        <div class="home-hero-panel">
+          <p class="home-hero-epigraph">
+            <span class="home-hero-epigraph-bracket" aria-hidden="true">「</span>
+            真实与虚构的边界，在此解放
+            <span class="home-hero-epigraph-bracket" aria-hidden="true">」</span>
+          </p>
+
+          <h1 class="home-brand-lockup" aria-label="Blueaoi の領域">
+            <span class="brand-latin">Blueaoi</span>
+            <span class="brand-jp-group">
+              <span class="brand-kana">の</span><span class="brand-kanji">領域</span>
+            </span>
+          </h1>
+
+          <div class="home-hero-divider" aria-hidden="true">
+            <span class="home-hero-divider-line"></span>
+            <span class="home-hero-divider-gem"></span>
+            <span class="home-hero-divider-line"></span>
+          </div>
+
+          <p class="home-hero-subtitle">
+            硬件电路、FPGA 架构、嵌入式系统与随笔漫谈的个人观测点。记录从原理图到波形、从代码到灵感的一切轨迹。
+          </p>
+
+          <div class="home-hero-actions">
+            <a href="/blog" class="observatory-btn observatory-btn-primary">
+              <Icon name="lucide:book-open" class="w-4 h-4" />
+              <span>探索文章</span>
+              <Icon name="lucide:arrow-right" class="w-4 h-4 observatory-btn-arrow" />
+            </a>
+            <a
+              href="https://github.com/AAkoi"
+              target="_blank"
+              rel="noreferrer"
+              class="observatory-btn observatory-btn-ghost"
+            >
+              <Icon name="lucide:github" class="w-4 h-4" />
+              <span>GitHub</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Integrated Real-Data Telemetry Footer -->
+      <div class="home-hero-telemetry" aria-label="Blog statistics">
+        <a href="/blog" class="telemetry-cell">
+          <span class="telemetry-label">ARTICLES</span>
+          <span class="telemetry-value">{String(posts.length).padStart(2, "0")}</span>
+          <span class="telemetry-sub">篇笔记归档</span>
+        </a>
+        <a href="/blog/categories" class="telemetry-cell">
+          <span class="telemetry-label">COLUMNS</span>
+          <span class="telemetry-value">{String(categorySet.size).padStart(2, "0")}</span>
+          <span class="telemetry-sub">个主题专栏</span>
+        </a>
+        <a href="/blog/tags" class="telemetry-cell">
+          <span class="telemetry-label">TAGS</span>
+          <span class="telemetry-value">{String(tagSet.size).padStart(2, "0")}</span>
+          <span class="telemetry-sub">个技术标签</span>
+        </a>
+        <a href="/blog/archives" class="telemetry-cell">
+          <span class="telemetry-label">LAST SYNC</span>
+          <span class="telemetry-value telemetry-value-date">{latestFormatted}</span>
+          <span class="telemetry-sub">最近一次记录</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Latest Articles -->
+    <section class="editorial-section" data-reveal>
+      <div class="editorial-section-head">
+        <div>
+          <p class="editorial-section-kicker">DISPATCH // 02</p>
+          <h2 class="editorial-section-title">最新文章</h2>
+        </div>
+        <a href="/blog" class="editorial-section-pill">
+          <span>进入全部博客</span>
+          <Icon name="lucide:arrow-up-right" class="w-4 h-4" />
+        </a>
+      </div>
+
+      <PostStream posts={homePosts} showFeatured={true} featureImageLoading="lazy" />
+    </section>
+
+    <!-- Utility Quick Navigation -->
+    <div data-reveal>
+      <EditorialUtilityRail />
+    </div>
+
+    <!-- Focus Areas & About Bento -->
+    <div class="home-secondary-grid" data-reveal>
+      <section class="editorial-secondary-panel">
         <div class="editorial-section-head">
           <div>
-            <p class="editorial-section-kicker">最近更新</p>
-            <h2 class="editorial-section-title">最新文章</h2>
+            <p class="editorial-section-kicker">CRAFT // 03</p>
+            <h2 class="editorial-section-title">探索领域</h2>
           </div>
-          <a href="/blog" class="editorial-section-action">进入博客</a>
         </div>
 
-        <PostStream posts={homePosts} showFeatured={true} featureImageLoading="lazy" />
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+          <FeatureCard
+            index="01"
+            title="硬件设计"
+            description="分享 PCB 设计、高速信号布局、原理图绘制与硬件调试心得。"
+            icon="lucide:circuit-board"
+            color="oklch(0.62 0.19 255)"
+          />
+          <FeatureCard
+            index="02"
+            title="嵌入式系统"
+            description="记录 FPGA / Zynq、STM32、RTOS 内核与电机控制开发实践。"
+            icon="lucide:microchip"
+            color="oklch(0.64 0.17 175)"
+          />
+          <FeatureCard
+            index="03"
+            title="技术与随笔"
+            description="整理架构笔记、工具链路沉淀，以及偶尔闪过的音乐与思考碎片。"
+            icon="lucide:sparkles"
+            color="oklch(0.66 0.17 345)"
+          />
+        </div>
       </section>
 
-      <EditorialUtilityRail />
-
-      <div class="home-secondary-grid">
-        <section class="editorial-secondary-panel">
-          <div class="editorial-section-head">
-            <div>
-              <p class="editorial-section-kicker">关注方向</p>
-              <h2 class="editorial-section-title">博客特点</h2>
-            </div>
+      <section class="editorial-secondary-panel home-profile-panel" data-spotlight>
+        <div class="editorial-section-head">
+          <div>
+            <p class="editorial-section-kicker">CURATOR // 04</p>
+            <h2 class="editorial-section-title">关于我</h2>
           </div>
+          <a href="/about" class="editorial-section-pill">
+            <span>更多</span>
+            <Icon name="lucide:arrow-up-right" class="w-3.5 h-3.5" />
+          </a>
+        </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FeatureCard
-              title="硬件设计"
-              description="分享 PCB 设计、原理图绘制和硬件调试经验。"
-              icon="lucide:circuit-board"
-              color="oklch(0.65 0.2 280)"
-            />
-            <FeatureCard
-              title="嵌入式系统"
-              description="探索嵌入式软件开发编程。"
-              icon="lucide:microchip"
-              color="oklch(0.6 0.2 160)"
-            />
-            <FeatureCard
-              title="技术笔记"
-              description="整理技术文档、学习笔记和开发工具使用心得。"
-              icon="lucide:book-open"
-              color="oklch(0.8 0.2 80)"
-            />
+        <div class="home-profile-card mt-5">
+          <div class="home-profile-avatar">
+            <img src="/profile.png" alt="AAkoi" width="160" height="160" loading="lazy" />
           </div>
-        </section>
-
-        <section class="editorial-secondary-panel home-profile-panel">
-          <div class="editorial-section-head">
-            <div>
-              <p class="editorial-section-kicker">关于</p>
-              <h2 class="editorial-section-title">关于我</h2>
-            </div>
-          </div>
-
-          <div class="home-profile-card">
-            <div class="home-profile-avatar">
-              <img src="/profile.png" alt="AAkoi" width="160" height="160" loading="lazy" />
-            </div>
-            <div class="home-profile-copy">
+          <div class="home-profile-copy">
+            <div class="home-profile-heading">
               <h3>AAkoi</h3>
-              <p>热爱开源，喜欢分享技术心得。</p>
-              <div class="home-profile-actions">
-                <a href="https://github.com/AAkoi" target="_blank" rel="noreferrer" class="btn btn-sm btn-outline gap-2">
-                  <Icon name="lucide:github" class="w-4 h-4" />
-                  GitHub
-                </a>
-                <a href="/blog" class="btn btn-sm btn-primary gap-2">
-                  <Icon name="lucide:book-open" class="w-4 h-4" />
-                  查看文章
-                </a>
-              </div>
+              <span class="home-profile-handle">@Blueaoi</span>
+            </div>
+            <p>热爱开源与硬件美学，喜欢在示波器波形与深夜歌单之间打磨作品。</p>
+            <div class="home-profile-chips">
+              {authorTopics.map((topic) => <span class="home-profile-chip">{topic}</span>)}
+            </div>
+            <div class="home-profile-actions">
+              <a
+                href="https://github.com/AAkoi"
+                target="_blank"
+                rel="noreferrer"
+                class="observatory-btn observatory-btn-ghost observatory-btn-sm"
+              >
+                <Icon name="lucide:github" class="w-4 h-4" />
+                <span>GitHub</span>
+              </a>
+              <a href="/project" class="observatory-btn observatory-btn-primary observatory-btn-sm">
+                <Icon name="lucide:cpu" class="w-4 h-4" />
+                <span>项目作品</span>
+              </a>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
-  </MainCard>
+  </div>
 </BaseLayout>

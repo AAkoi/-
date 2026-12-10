@@ -3,13 +3,18 @@ import { Image } from "astro:assets";
 import dayjs from "@utils/dayjs";
 import { DATE_FORMAT } from "@config";
 import type { PostData } from "@interfaces/data";
+import type { SilhouetteItem } from "@utils/coverUtils";
 import PostInfo from "./widgets/PostInfo.astro";
 import PostFilter from "./widgets/PostFilter.astro";
+import AutoCover from "./AutoCover.astro";
 
 interface Props extends PostData {
-  variant?: "feature" | "stream";
+  variant?: "feature" | "standard" | "compact";
   imageLoading?: "eager" | "lazy";
   className?: string;
+  seed?: string;
+  silhouette?: SilhouetteItem;
+  seriesIndex?: string;
 }
 
 const {
@@ -23,47 +28,100 @@ const {
   word = "0",
   time = "0",
   url = decodeURIComponent(Astro.url.toString()),
-  variant = "stream",
+  variant = "standard",
   imageLoading = "lazy",
   className = "",
+  seed = "",
+  silhouette,
+  seriesIndex,
 } = Astro.props as Props;
 
 const displayDate = pubDate ? dayjs(pubDate).format(DATE_FORMAT) : "";
 const isFeature = variant === "feature";
-const imageSizes = isFeature ? "(min-width: 1024px) 38vw, 100vw" : "(min-width: 768px) 220px, 100vw";
+const isCompact = variant === "compact";
+const imageSizes = isFeature ? "(min-width: 1280px) 440px, 100vw" : "(min-width: 1024px) 520px, 100vw";
+const coverSeed = seed || url || title;
 ---
 
-<article
-  class:list={[
-    "editorial-post-card",
-    isFeature && "editorial-post-card-feature",
-    !image && "editorial-post-card-no-image",
-    className,
-  ]}
->
-  <div class="editorial-post-copy">
-    <PostInfo pubDate={displayDate} badge={badge} word={word} time={time} variant="editorial" />
-    <a href={url} class="editorial-post-title-link">
-      <h2 class="editorial-post-title">{title}</h2>
-    </a>
-    {description && <p class="editorial-post-description">{description}</p>}
-    <PostFilter categories={categories} tags={tags} variant="editorial" showEmpty={false} />
-  </div>
+{
+  isCompact ? (
+    <article class:list={["editorial-post-card", "editorial-post-card-compact", className]} data-spotlight>
+      <div class="compact-card-lead">
+        {seriesIndex && <span class="compact-card-index">{seriesIndex}</span>}
+        <div class="compact-card-copy">
+          <div class="compact-card-meta">
+            <span>{displayDate}</span>
+            <span aria-hidden="true">·</span>
+            <span>{word} 字</span>
+            <span aria-hidden="true">·</span>
+            <span>{time} 分钟</span>
+          </div>
+          <a href={url} class="editorial-post-title-link">
+            <h3 class="editorial-post-title">{title}</h3>
+          </a>
+          {description && <p class="editorial-post-description">{description}</p>}
+        </div>
+      </div>
 
-  {
-    image && (
+      <div class="compact-card-action">
+        <a href={url} class="post-read-pill" aria-label={`阅读 ${title}`}>
+          <span>阅读</span>
+          <span class="post-read-pill-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </article>
+  ) : (
+    <article
+      class:list={[
+        "editorial-post-card",
+        isFeature ? "editorial-post-card-feature" : "editorial-post-card-standard",
+        className,
+      ]}
+      data-spotlight
+    >
       <a href={url} class="editorial-post-media" aria-label={title}>
-        <Image
-          src={image}
-          alt={title}
-          width={isFeature ? 960 : 560}
-          height={isFeature ? 600 : 360}
-          format="webp"
-          loading={imageLoading}
-          sizes={imageSizes}
-          class="editorial-post-image"
-        />
+        {image ? (
+          <Image
+            src={image}
+            alt={title}
+            width={isFeature ? 960 : 680}
+            height={isFeature ? 600 : 382}
+            format="webp"
+            loading={imageLoading}
+            sizes={imageSizes}
+            class="editorial-post-image"
+          />
+        ) : (
+          <AutoCover
+            title={title}
+            seed={coverSeed}
+            categories={categories}
+            silhouette={silhouette}
+            size={isFeature ? "feature" : "card"}
+            indexLabel={badge || undefined}
+          />
+        )}
+        <span class="post-media-badge">
+          {badge ? badge : `${time} MIN`}
+        </span>
       </a>
-    )
-  }
-</article>
+
+      <div class="editorial-post-copy">
+        <PostInfo pubDate={displayDate} badge={badge} word={word} time={time} variant="editorial" />
+        <a href={url} class="editorial-post-title-link">
+          <h2 class="editorial-post-title">{title}</h2>
+        </a>
+        {description && <p class="editorial-post-description">{description}</p>}
+        <div class="editorial-post-footer">
+          <div class="editorial-post-tags">
+            <PostFilter categories={categories.slice(0, 1)} tags={isFeature ? tags.slice(0, 3) : tags.slice(0, 2)} variant="editorial" showEmpty={false} />
+          </div>
+          <a href={url} class="post-read-pill" aria-label={`阅读 ${title}`}>
+            <span>阅读</span>
+            <span class="post-read-pill-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </article>
+  )
+}

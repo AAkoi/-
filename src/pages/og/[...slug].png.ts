@@ -90,7 +90,18 @@ async function fetchNotoSansSCFonts() {
     return fontCache;
   }
   catch (err) {
-    console.warn("Error fetching fonts:", err);
+    console.warn("Error fetching fonts, falling back to local font:", err);
+    const localFallbacks = [
+      "./node_modules/@fontsource/nunito/files/nunito-latin-700-normal.woff",
+      "./node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff",
+    ];
+    for (const fp of localFallbacks) {
+      if (fs.existsSync(fp)) {
+        const buf = fs.readFileSync(fp);
+        fontCache = { regular: buf, bold: buf };
+        return fontCache;
+      }
+    }
     fontCache = { regular: null, bold: null };
     return fontCache;
   }

@@ -16,14 +16,14 @@ interface Props {
 const { headings = [], showTOC = true } = Astro.props as Props;
 ---
 
-<div class="site-sidebar-stack">
+<div class="site-sidebar-stack md:sticky md:top-5 md:max-h-[calc(100vh-2.5rem)] md:overflow-y-auto scrollbar-none">
   <div class="relative">
     <ProfileBar />
   </div>
   <div class="relative">
     <SearchBar />
   </div>
-  <div class="md:sticky md:top-5">
+  <div>
     <ToolBar />
     <TOCBar headings={headings} showTOC={showTOC} />
   </div>

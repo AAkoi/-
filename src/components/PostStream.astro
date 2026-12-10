@@ -1,12 +1,14 @@
 ---
 import type { Post } from "@interfaces/data";
 import PostCard from "@components/PostCard.astro";
+import { assignSilhouettesForList } from "@utils/coverUtils";
 
 interface Props {
   posts: Post[];
   showFeatured?: boolean;
   featureImageLoading?: "eager" | "lazy";
   className?: string;
+  groupSeries?: boolean;
 }
 
 const {
@@ -14,17 +16,59 @@ const {
   showFeatured = true,
   featureImageLoading = "lazy",
   className = "",
+  groupSeries = true,
 } = Astro.props as Props;
 
+function getSeriesName(post: Post): string | null {
+  const cats = post.data.categories || [];
+  const found = cats.find((c) => c.includes("专栏"));
+  return found || null;
+}
+
 const featuredPost = showFeatured && posts.length > 0 ? posts[0] : null;
-const streamPosts = featuredPost ? posts.slice(1) : posts;
+const restPosts = featuredPost ? posts.slice(1) : posts;
+
+// Partition remaining posts into standard 2-col cards and grouped series compact cards (when >=2 posts share a series)
+const seriesBuckets = new Map<string, Post[]>();
+if (groupSeries) {
+  for (const p of restPosts) {
+    const s = getSeriesName(p);
+    if (s) {
+      const arr = seriesBuckets.get(s) || [];
+      arr.push(p);
+      seriesBuckets.set(s, arr);
+    }
+  }
+}
+
+const groupedSeriesNames = new Set(
+  Array.from(seriesBuckets.entries())
+    .filter(([, arr]) => arr.length >= 2)
+    .map(([name]) => name),
+);
+
+const standardPosts = restPosts.filter((p) => {
+  const s = getSeriesName(p);
+  return !s || !groupedSeriesNames.has(s);
+});
+
+const seriesGroups = Array.from(groupedSeriesNames).map((name) => ({
+  name,
+  posts: seriesBuckets.get(name) || [],
+}));
+
+// Assign non-repeating silhouettes across featured + standard cards
+const visualPosts = [featuredPost, ...standardPosts].filter(Boolean) as Post[];
+const silhouettes = assignSilhouettesForList(visualPosts.map((p) => p.slug));
+const featuredSilhouette = featuredPost ? silhouettes[0] : undefined;
+const standardSilhouettes = featuredPost ? silhouettes.slice(1) : silhouettes;
 ---
 
 {
   posts.length > 0 && (
     <section class:list={["editorial-post-stream", className]}>
-      {
-        featuredPost && (
+      {featuredPost && (
+        <div class="post-stream-grid">
           <PostCard
             title={featuredPost.data.title}
             image={featuredPost.data.image}
@@ -38,14 +82,17 @@ const streamPosts = featuredPost ? posts.slice(1) : posts;
             time={featuredPost.remarkPluginFrontmatter.readingTime}
             variant="feature"
             imageLoading={featureImageLoading}
+            seed={featuredPost.slug}
+            silhouette={featuredSilhouette}
           />
-        )
-      }
+        </div>
+      )}
 
-      {
-        streamPosts.length > 0 && (
-          <div class="editorial-post-stream-list">
-            {streamPosts.map((blog) => (
+      {standardPosts.length > 0 && (
+        <div class="post-stream-grid">
+          {standardPosts.map((blog, idx) => {
+            const isTrailingOrphan = standardPosts.length % 2 === 1 && idx === standardPosts.length - 1;
+            return (
               <PostCard
                 title={blog.data.title}
                 image={blog.data.image}
@@ -57,12 +104,49 @@ const streamPosts = featuredPost ? posts.slice(1) : posts;
                 tags={blog.data.tags}
                 word={blog.remarkPluginFrontmatter.totalCharCount}
                 time={blog.remarkPluginFrontmatter.readingTime}
-                variant="stream"
+                variant={isTrailingOrphan ? "feature" : "standard"}
+                seed={blog.slug}
+                silhouette={standardSilhouettes[idx]}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {seriesGroups.map((group) => (
+        <div class="post-series-shelf">
+          <div class="post-series-shelf-head">
+            <div class="post-series-shelf-title-wrap">
+              <span class="post-series-shelf-dot" aria-hidden="true"></span>
+              <h3 class="post-series-shelf-title">{group.name}</h3>
+              <span class="post-series-shelf-count">{group.posts.length} 篇连载</span>
+            </div>
+            <a href={`/blog/category/${group.name}`} class="editorial-section-pill">
+              <span>查看专栏</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+
+          <div class="post-series-compact-list">
+            {group.posts.map((blog, idx) => (
+              <PostCard
+                title={blog.data.title}
+                image={blog.data.image}
+                description={blog.data.description}
+                url={`/blog/${blog.slug}`}
+                pubDate={blog.data.pubDate}
+                badge={blog.data.badge}
+                categories={blog.data.categories}
+                tags={blog.data.tags}
+                word={blog.remarkPluginFrontmatter.totalCharCount}
+                time={blog.remarkPluginFrontmatter.readingTime}
+                variant="compact"
+                seriesIndex={String(idx + 1).padStart(2, "0")}
               />
             ))}
           </div>
-        )
-      }
+        </div>
+      ))}
     </section>
   )
 }

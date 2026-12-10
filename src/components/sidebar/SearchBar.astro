@@ -12,12 +12,13 @@ import { t } from "@config";
           type="text"
           name="q"
           placeholder={t("label.search") || "Search..."}
-          class="input input-bordered editorial-search-input w-full pl-10 pr-14 py-2"
+          class="input input-bordered editorial-search-input w-full pl-10 pr-16 py-2"
           aria-label={t("label.search") || "Search"}
         />
-        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+        <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none editorial-search-icon">
           <Icon name="lucide:search" class="w-4 h-4" />
         </div>
+        <kbd class="editorial-search-kbd" aria-hidden="true">/</kbd>
         <button
           type="submit"
           class="editorial-search-submit absolute right-2 top-1/2 -translate-y-1/2"

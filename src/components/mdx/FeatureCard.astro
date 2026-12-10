@@ -4,6 +4,7 @@ export interface FeatureCardProps {
   description: string;
   icon: string;
   color?: string;
+  index?: string;
 }
 
 const {
@@ -11,23 +12,25 @@ const {
   description,
   icon,
   color = "oklch(0.6 0.2 250)",
+  index,
 } = Astro.props as FeatureCardProps;
 
 import { Icon } from "astro-icon/components";
 ---
 
-<div class="editorial-feature-card">
-  <div class="p-6">
-    <div class="flex flex-col items-center text-center sm:items-start sm:text-left">
+<div class="editorial-feature-card" data-spotlight style={`--feature-accent: ${color};`}>
+  <div class="editorial-feature-card-inner">
+    <div class="editorial-feature-card-top">
       <div
         class="editorial-feature-icon"
-        style={`background-color: color-mix(in oklch, ${color}, transparent 90%); color: ${color};`}
+        style={`background-color: color-mix(in oklch, ${color}, transparent 88%); color: ${color}; border-color: color-mix(in oklch, ${color}, transparent 74%);`}
       >
-        <Icon name={icon} class="w-8 h-8" />
+        <Icon name={icon} class="w-6 h-6" />
       </div>
-
-      <h3 class="text-xl font-semibold mb-2">{title}</h3>
-      <p class="text-base-content/70 leading-7">{description}</p>
+      {index && <span class="editorial-feature-index">{index}</span>}
     </div>
+
+    <h3 class="editorial-feature-title">{title}</h3>
+    <p class="editorial-feature-description">{description}</p>
   </div>
 </div>

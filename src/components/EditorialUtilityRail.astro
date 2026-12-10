@@ -6,24 +6,28 @@ const utilityLinks = [
   {
     href: "/blog/archives",
     icon: "lucide:archive",
+    code: "ARCHIVE",
     title: t("label.archivePage"),
     description: t("label.archivesPageDescription"),
   },
   {
     href: "/blog/categories",
     icon: "lucide:folder",
+    code: "COLUMNS",
     title: t("label.categoryPage"),
     description: t("label.categoriesPageDescription"),
   },
   {
     href: "/blog/tags",
     icon: "lucide:tag",
+    code: "TAGS",
     title: t("label.tagPage"),
     description: t("label.tagsPageDescription"),
   },
   {
     href: "/blog/search",
     icon: "lucide:search",
+    code: "SEARCH",
     title: t("label.searchPage"),
     description: t("label.searchPageDescription"),
   },
@@ -33,13 +37,19 @@ const utilityLinks = [
 <nav class="editorial-utility-rail" aria-label="Blog utilities">
   {
     utilityLinks.map((link) => (
-      <a href={link.href} class="editorial-utility-link">
+      <a href={link.href} class="editorial-utility-link" data-spotlight>
         <span class="editorial-utility-icon">
           <Icon name={link.icon} class="h-4 w-4" />
         </span>
         <span class="editorial-utility-copy">
-          <span class="editorial-utility-title">{link.title}</span>
+          <span class="editorial-utility-head">
+            <span class="editorial-utility-title">{link.title}</span>
+            <span class="editorial-utility-code">{link.code}</span>
+          </span>
           <span class="editorial-utility-description">{link.description}</span>
+        </span>
+        <span class="editorial-utility-arrow" aria-hidden="true">
+          <Icon name="lucide:arrow-up-right" class="h-4 w-4" />
         </span>
       </a>
     ))

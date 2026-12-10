@@ -1,0 +1,62 @@
+---
+import { getCoverVariant, pickSilhouetteBySeed, type SilhouetteItem } from "@utils/coverUtils";
+
+interface Props {
+  title: string;
+  seed: string;
+  categories?: string[];
+  silhouette?: SilhouetteItem;
+  size?: "card" | "feature" | "hero";
+  indexLabel?: string;
+}
+
+const {
+  title,
+  seed,
+  categories = [],
+  silhouette,
+  size = "card",
+  indexLabel,
+} = Astro.props as Props;
+
+const chosen = silhouette || pickSilhouetteBySeed(seed);
+const variant = getCoverVariant(categories);
+const primaryCategory = categories[0] || "BLUEAOI";
+
+function getWatermarkLabel(cats: string[], fallbackTitle: string): string {
+  const joined = cats.join(" ").toLowerCase();
+  if (joined.includes("ucosiii") || joined.includes("rtos")) return "RTOS";
+  if (joined.includes("stm32")) return "STM32";
+  if (joined.includes("zynq") || joined.includes("fpga") || joined.includes("ad936")) return "FPGA";
+  if (joined.includes("飞控")) return "FPV";
+  if (joined.includes("随笔")) return "ESSAY";
+  if (joined.includes("项目")) return "LAB";
+  if (joined.includes("嵌入式")) return "MCU";
+  return (fallbackTitle.replace(/[^\w]/g, "").slice(0, 5) || "AOI").toUpperCase();
+}
+
+const displayGlyph = getWatermarkLabel(categories, title);
+---
+
+<div
+  class:list={[
+    "auto-cover",
+    `auto-cover--${variant}`,
+    `auto-cover--${size}`,
+    `auto-cover--char-${chosen.id}`,
+  ]}
+  aria-hidden="true"
+>
+  <div class="auto-cover-grid"></div>
+  <div class="auto-cover-beam"></div>
+  <span class="auto-cover-glyph">{displayGlyph}</span>
+
+  <div class="auto-cover-silhouette" set:html={chosen.svg} />
+
+  {size !== "hero" && (
+    <div class="auto-cover-meta">
+      <span class="auto-cover-cat">{primaryCategory}</span>
+      {indexLabel && <span class="auto-cover-idx">{indexLabel}</span>}
+    </div>
+  )}
+</div>

@@ -5,12 +5,12 @@ import { USER_NAME, USER_SITE, USER_FOOTER_SOCIAL_ICONS } from "@config";
 
 <footer class="site-footer">
   <div class="site-footer-copy">
-    <p class="site-footer-title">{USER_NAME}</p>
-    <p class="site-footer-meta">
-      Powered by <a href="https://github.com/EveSunMaple/Frosti" target="_blank" rel="noreferrer">Frosti Template</a>
+    <p class="site-footer-title">
+      <span class="site-footer-brand-latin">{USER_NAME}</span>
+      <span class="site-footer-brand-jp">の領域</span>
     </p>
     <p class="site-footer-meta">
-      Copyright © <a href={USER_SITE} target="_blank" rel="noreferrer">{USER_NAME}</a> {new Date().getFullYear()}
+      Powered by <a href="https://github.com/EveSunMaple/Frosti" target="_blank" rel="noreferrer">Frosti</a> · Copyright © <a href={USER_SITE} target="_blank" rel="noreferrer">{USER_NAME}</a> {new Date().getFullYear()}
     </p>
   </div>
 

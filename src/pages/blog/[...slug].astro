@@ -3,9 +3,13 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 import License from "@components/widgets/License.astro";
 import PostInfo from "@components/widgets/PostInfo.astro";
 import PostFilter from "@components/widgets/PostFilter.astro";
+import AutoCover from "@components/AutoCover.astro";
+import { Icon } from "astro-icon/components";
+import { Image } from "astro:assets";
 import { type CollectionEntry, getCollection } from "astro:content";
 import dayjs from "@utils/dayjs";
-import { DATE_FORMAT } from "@config";
+import { DATE_FORMAT, USER_AVATAR, USER_NAME } from "@config";
+import { assignSilhouettesForList } from "@utils/coverUtils";
 import MainCard from "@/components/MainCard.astro";
 
 export async function getStaticPaths() {
@@ -50,6 +54,24 @@ const prevSeriesPost = currentSeriesIndex > 0 ? seriesPosts[currentSeriesIndex -
 const nextSeriesPost = currentSeriesIndex >= 0 && currentSeriesIndex < seriesPosts.length - 1
   ? seriesPosts[currentSeriesIndex + 1]
   : null;
+
+// Compute top 3 related posts by shared categories & tags
+const curCats = new Set(blog.data.categories || []);
+const curTags = new Set(blog.data.tags || []);
+const relatedPosts = allPosts
+  .filter((p) => !p.data.draft && p.id !== blog.id)
+  .map((p) => {
+    let score = 0;
+    (p.data.categories || []).forEach((c) => { if (curCats.has(c)) score += 3; });
+    (p.data.tags || []).forEach((t) => { if (curTags.has(t)) score += 2; });
+    return { post: p, score };
+  })
+  .sort((a, b) => b.score - a.score || new Date(b.post.data.pubDate).getTime() - new Date(a.post.data.pubDate).getTime())
+  .slice(0, 3)
+  .map((x) => x.post);
+
+const relatedSilhouettes = assignSilhouettesForList(relatedPosts.map((p) => p.slug));
+
 const isMusicNotesPost = encodeURIComponent(blog.slug).includes("%E9%9F%B3%E4%B9%90%E7%89%A9%E8%AF%AD");
 const mainCardExtraClasses = isMusicNotesPost ? "music-notes-maincard" : "";
 ---
@@ -61,15 +83,15 @@ const mainCardExtraClasses = isMusicNotesPost ? "music-notes-maincard" : "";
   headings={headings}
   showTOC={true}
 >
-  <MainCard
-    title={blog.data.title}
-    description={blog.data.description}
-    image={blog.data.image}
-    infoIcon="lucide:info"
-    extraClasses={mainCardExtraClasses}
-  >
-    {
-      isMusicNotesPost ? (
+  {
+    isMusicNotesPost ? (
+      <MainCard
+        title={blog.data.title}
+        description={blog.data.description}
+        image={blog.data.image}
+        infoIcon="lucide:info"
+        extraClasses={mainCardExtraClasses}
+      >
         <div class="music-notes-page">
           <div class="music-notes-meta not-prose">
             <div class="music-notes-postinfo">
@@ -110,82 +132,206 @@ const mainCardExtraClasses = isMusicNotesPost ? "music-notes-maincard" : "";
             />
           </div>
         </div>
-      ) : (
-        <article class="article-shell">
-          <div class="article-meta not-prose">
-            <PostInfo
-              pubDate={displayDate}
-              badge={blog.data.badge}
-              word={remarkPluginFrontmatter.totalCharCount}
-              time={remarkPluginFrontmatter.readingTime}
-              variant="editorial"
-            />
-
-            <PostFilter categories={blog.data.categories} tags={blog.data.tags} variant="editorial" />
+      </MainCard>
+    ) : (
+      <article class="article-shell">
+        <!-- Redesigned Full-Width Article Hero -->
+        <header class="article-hero-card">
+          <div class="article-hero-visual">
+            {blog.data.image ? (
+              <Image
+                src={blog.data.image}
+                alt={blog.data.title}
+                width={1440}
+                height={640}
+                format="webp"
+                loading="eager"
+                class="article-hero-image"
+              />
+            ) : (
+              <AutoCover
+                title={blog.data.title}
+                seed={blog.slug}
+                categories={blog.data.categories}
+                size="hero"
+                indexLabel={seriesLabel || undefined}
+              />
+            )}
+            <div class="article-hero-scrim" aria-hidden="true"></div>
           </div>
 
-          <div class="article-body">
-            <div
-              id="content"
-              class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto article-prose"
-            >
-              <Content />
+          <div class="article-hero-content">
+            <div class="article-hero-eyebrow">
+              {seriesLabel && <span class="article-hero-series-pill">{seriesLabel} · 第 {currentSeriesIndex + 1} 篇</span>}
+              {!seriesLabel && blog.data.categories?.[0] && (
+                <span class="article-hero-series-pill">{blog.data.categories[0]}</span>
+              )}
+            </div>
+
+            <h1 class="article-hero-title">{blog.data.title}</h1>
+
+            <div class="article-hero-meta-row">
+              <PostInfo
+                pubDate={displayDate}
+                badge={blog.data.badge}
+                word={remarkPluginFrontmatter.totalCharCount}
+                time={remarkPluginFrontmatter.readingTime}
+                variant="editorial"
+              />
+              <PostFilter categories={blog.data.categories} tags={blog.data.tags} variant="editorial" showEmpty={false} />
             </div>
           </div>
+        </header>
 
-          <div class="article-footer not-prose">
-            <License
-              url={url}
-              title={blog.data.title}
-              image={blog.data.image}
-              pubDate={blog.data.pubDate}
-              badge={blog.data.badge}
-              categories={blog.data.categories}
-              tags={blog.data.tags}
-              word={remarkPluginFrontmatter.totalCharCount}
-              time={remarkPluginFrontmatter.readingTime}
-            />
-
-            {
-              seriesLabel && (
-                <section class="article-series">
-                  <div class="article-series-head">
-                    <div>
-                      <p class="article-series-kicker">{seriesLabel}</p>
-                      <p class="article-series-meta">
-                        第 {currentSeriesIndex + 1} 篇 / 共 {seriesPosts.length} 篇
-                      </p>
-                    </div>
-                  </div>
-
-                  <div class="article-series-grid">
-                    {
-                      prevSeriesPost
-                        ? (
-                            <a href={`/blog/${prevSeriesPost.slug}`} class="article-series-link">
-                              <span class="article-series-label">上一篇</span>
-                              <span class="article-series-title">{prevSeriesPost.data.title}</span>
-                            </a>
-                          )
-                        : <div class="article-series-placeholder">已经是本专栏第一篇</div>
-                    }
-                    {
-                      nextSeriesPost
-                        ? (
-                            <a href={`/blog/${nextSeriesPost.slug}`} class="article-series-link article-series-link-next">
-                              <span class="article-series-label">下一篇</span>
-                              <span class="article-series-title">{nextSeriesPost.data.title}</span>
-                            </a>
-                          )
-                        : <div class="article-series-placeholder">已经是本专栏最后一篇</div>
-                    }
-                  </div>
-                </section>
-              )
-            }
+        <!-- Lead Summary Card -->
+        {blog.data.description && (
+          <div class="article-lead-card not-prose">
+            <span class="article-lead-label">导语</span>
+            <p class="article-lead-text">{blog.data.description}</p>
           </div>
-        </article>
-      )
-    }
-  </MainCard>
+        )}
+
+        <!-- Main Article Body -->
+        <div class="article-body">
+          <div
+            id="content"
+            class="prose max-w-none prose-headings:scroll-mt-24 article-prose"
+          >
+            <Content />
+          </div>
+        </div>
+
+        <!-- Article Footer: Author + Series + License + Related -->
+        <div class="article-footer not-prose">
+          <section class="article-author-card">
+            <div class="article-author-avatar">
+              <img src={USER_AVATAR} alt={USER_NAME} width="72" height="72" loading="lazy" />
+            </div>
+            <div class="article-author-copy">
+              <div class="article-author-head">
+                <h3>{USER_NAME}</h3>
+                <span class="article-author-tag">HARDWARE &amp; EMBEDDED</span>
+              </div>
+              <p>记录硬件设计、FPGA、嵌入式开发与偶发的随笔笔记。欢迎交流探讨或前往 GitHub 查看源码。</p>
+            </div>
+            <div class="article-author-actions">
+              <a href="https://github.com/AAkoi" target="_blank" rel="noreferrer" class="observatory-btn observatory-btn-ghost observatory-btn-sm">
+                <Icon name="lucide:github" class="w-4 h-4" />
+                <span>GitHub</span>
+              </a>
+              <a href="/blog" class="observatory-btn observatory-btn-primary observatory-btn-sm">
+                <Icon name="lucide:book-open" class="w-4 h-4" />
+                <span>更多文章</span>
+              </a>
+            </div>
+          </section>
+
+          {seriesLabel && (
+            <section class="article-series">
+              <div class="article-series-head">
+                <div>
+                  <p class="article-series-kicker">{seriesLabel}</p>
+                  <p class="article-series-meta">
+                    第 {currentSeriesIndex + 1} 篇 / 共 {seriesPosts.length} 篇
+                  </p>
+                </div>
+              </div>
+
+              <div class="article-series-grid">
+                {prevSeriesPost ? (
+                  <a href={`/blog/${prevSeriesPost.slug}`} class="article-series-link">
+                    <span class="article-series-label">← 上一篇</span>
+                    <span class="article-series-title">{prevSeriesPost.data.title}</span>
+                  </a>
+                ) : (
+                  <div class="article-series-placeholder">已经是本专栏第一篇</div>
+                )}
+                {nextSeriesPost ? (
+                  <a href={`/blog/${nextSeriesPost.slug}`} class="article-series-link article-series-link-next">
+                    <span class="article-series-label">下一篇 →</span>
+                    <span class="article-series-title">{nextSeriesPost.data.title}</span>
+                  </a>
+                ) : (
+                  <div class="article-series-placeholder">已经是本专栏最后一篇</div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {relatedPosts.length > 0 && (
+            <section class="article-related">
+              <div class="editorial-section-head">
+                <div>
+                  <p class="editorial-section-kicker">RELATED // 延伸阅读</p>
+                  <h2 class="editorial-section-title">相关推荐</h2>
+                </div>
+                <a href="/blog" class="editorial-section-pill">
+                  <span>全部文章</span>
+                  <Icon name="lucide:arrow-up-right" class="w-4 h-4" />
+                </a>
+              </div>
+
+              <div class="article-related-grid">
+                {relatedPosts.map((rp, idx) => (
+                  <a href={`/blog/${rp.slug}`} class="article-related-card" data-spotlight>
+                    <div class="article-related-media">
+                      {rp.data.image ? (
+                        <Image
+                          src={rp.data.image}
+                          alt={rp.data.title}
+                          width={480}
+                          height={270}
+                          format="webp"
+                          loading="lazy"
+                          class="editorial-post-image"
+                        />
+                      ) : (
+                        <AutoCover
+                          title={rp.data.title}
+                          seed={rp.slug}
+                          categories={rp.data.categories}
+                          silhouette={relatedSilhouettes[idx]}
+                          size="card"
+                        />
+                      )}
+                    </div>
+                    <div class="article-related-body">
+                      <span class="article-related-date">{dayjs(rp.data.pubDate).format("YYYY.MM.DD")}</span>
+                      <h3 class="article-related-title">{rp.data.title}</h3>
+                      <span class="article-related-cta">阅读 →</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <License
+            url={url}
+            title={blog.data.title}
+            image={blog.data.image}
+            pubDate={blog.data.pubDate}
+            badge={blog.data.badge}
+            categories={blog.data.categories}
+            tags={blog.data.tags}
+            word={remarkPluginFrontmatter.totalCharCount}
+            time={remarkPluginFrontmatter.readingTime}
+          />
+        </div>
+      </article>
+    )
+  }
 </BaseLayout>
+
+<script>
+  import mediumZoom from "medium-zoom";
+
+  const initArticleZoom = () => {
+    mediumZoom("#content img:not(.no-zoom)", {
+      margin: 28,
+      background: "rgba(8, 12, 22, 0.86)",
+    });
+  };
+
+  document.addEventListener("astro:page-load", initArticleZoom);
+</script>

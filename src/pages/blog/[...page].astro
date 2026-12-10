@@ -3,7 +3,7 @@ import type { Page } from "@interfaces/data";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import Pagination from "@components/widgets/Pagination.astro";
 import { t } from "@config";
-import { generatePageLinks } from "@utils/blogUtils";
+import { generatePageLinks, getAllPosts } from "@utils/blogUtils";
 import { getMainBlogPaginationPaths } from "@utils/paginationUtils";
 import PostStream from "@components/PostStream.astro";
 import EditorialUtilityRail from "@components/EditorialUtilityRail.astro";
@@ -15,21 +15,43 @@ export async function getStaticPaths({ paginate }: { paginate: any }) {
 const { page }: { page: Page } = Astro.props;
 const totalPages = Math.ceil(page.total / page.size);
 const pageLinks = generatePageLinks(totalPages);
+
+const allPosts = await getAllPosts();
+const categoryCountMap = new Map<string, number>();
+allPosts.forEach((p) => {
+  (p.data.categories || []).forEach((c: string) => {
+    categoryCountMap.set(c, (categoryCountMap.get(c) || 0) + 1);
+  });
+});
+const filterCategories = Array.from(categoryCountMap.entries()).sort((a, b) => b[1] - a[1]);
 ---
 
 <BaseLayout title="Blog">
   <section class="editorial-listing-page">
     <header class="editorial-page-header">
       <div>
-        <p class="editorial-section-kicker">博客</p>
+        <p class="editorial-section-kicker">ARCHIVE // BLOG</p>
         <h1 class="editorial-page-title">全部文章</h1>
       </div>
       <p class="editorial-page-meta">{page.total} {page.total === 1 ? t("label.post") : t("label.posts")}</p>
     </header>
 
-    <EditorialUtilityRail />
+    <nav class="blog-filter-bar" aria-label="按分类筛选">
+      <a href="/blog" class="blog-filter-pill is-active">
+        <span>全部</span>
+        <span class="blog-filter-count">{allPosts.length}</span>
+      </a>
+      {filterCategories.map(([cat, count]) => (
+        <a href={`/blog/category/${cat}`} class="blog-filter-pill">
+          <span>{cat}</span>
+          <span class="blog-filter-count">{count}</span>
+        </a>
+      ))}
+    </nav>
 
-    <PostStream posts={page.data} showFeatured={page.current === 1} featureImageLoading="eager" />
+    <PostStream posts={page.data} showFeatured={page.currentPage === 1} featureImageLoading="eager" />
+
+    <EditorialUtilityRail />
 
     <Pagination page={page} totalPages={totalPages} pageLinks={pageLinks} baseUrl={`/blog`} />
   </section>
