@@ -26,6 +26,7 @@ export interface Page {
   total: number;
   size: number;
   current: number;
+  currentPage?: number;
 }
 
 export interface PostData {

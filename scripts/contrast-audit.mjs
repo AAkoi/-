@@ -55,12 +55,6 @@ const sakuraRamp = {
   700: makeHex(0.47, 0.165, 355),
 };
 
-const dangerRamp = {
-  100: makeHex(0.94, 0.032, 22),
-  500: makeHex(0.58, 0.200, 22),
-  700: makeHex(0.45, 0.175, 22),
-};
-
 // Dark mode tuned blues (lower chroma on dark surfaces per better-colors)
 const darkBlue = {
   subtle: makeHex(0.25, 0.060),

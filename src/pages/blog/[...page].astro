@@ -49,7 +49,7 @@ const filterCategories = Array.from(categoryCountMap.entries()).sort((a, b) => b
       ))}
     </nav>
 
-    <PostStream posts={page.data} showFeatured={page.currentPage === 1} featureImageLoading="eager" />
+    <PostStream posts={page.data} showFeatured={(page.currentPage ?? page.current) === 1} featureImageLoading="eager" />
 
     <EditorialUtilityRail />
 
