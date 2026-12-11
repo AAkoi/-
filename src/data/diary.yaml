@@ -1,0 +1,33 @@
+# =====================================================================
+# 自律白板 · 日记便签数据 (src/data/diary.yaml)
+# 每天早上/前一天晚上先写 date + plan；
+# 当天晚上/次日凌晨再补上 done: true、reviewTime 与详细复盘 review。
+#
+# 可选外观字段（不写也会自动错落分配，保证便签不呆板）：
+#   color:   butter | sky | sakura | mint | lavender | cream
+#   shape:   classic | tall | wide | polaroid | tabbed
+#   pin:     donut | stapler | tape-top | snail | cat | tape-corner | magnet-blue | magnet-pink
+#   mood:    简短心情/状态标签
+#
+# 示例（补写完深夜复盘后）：
+#   reviewTime: "23:50"
+#   review: |
+#     五十音清音和浊音默写过了一轮，片假名单独巩固了三行。
+#     USB3.0 差分对等长完成，明早检查丝印出 Gerber。
+# =====================================================================
+
+- date: "2026.12.11"
+  weekday: "周五"
+  mood: "今日冲刺"
+  color: "butter"
+  shape: "classic"
+  pin: "donut"
+  plan:
+    - text: "背五十音"
+      done: false
+    - text: "背英语"
+      done: false
+    - text: "完善 USB3.0 PCB Layout"
+      done: false
+  reviewTime: ""
+  review: ""

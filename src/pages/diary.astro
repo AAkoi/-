@@ -1,0 +1,939 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import yaml from "js-yaml";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { Icon } from "astro-icon/components";
+
+interface PlanItem {
+  text: string;
+  done?: boolean;
+}
+
+interface RawDiaryEntry {
+  date: string;
+  weekday?: string;
+  mood?: string;
+  color?: "butter" | "sky" | "sakura" | "mint" | "lavender" | "cream";
+  shape?: "classic" | "tall" | "wide" | "polaroid" | "tabbed";
+  pin?: "magnet-blue" | "magnet-pink" | "tape-top" | "tape-corner" | "donut" | "stapler" | "cat" | "snail";
+  plan: Array<string | PlanItem>;
+  reviewTime?: string;
+  review?: string;
+}
+
+interface DiaryEntry {
+  id: string;
+  date: string;
+  weekday: string;
+  mood: string;
+  color: string;
+  shape: string;
+  pin: string;
+  tilt: string;
+  estHeight: number;
+  plan: PlanItem[];
+  doneCount: number;
+  totalCount: number;
+  allDone: boolean;
+  hasReview: boolean;
+  reviewTime: string;
+  reviewLines: string[];
+  reviewRaw: string;
+}
+
+interface HeatmapCell {
+  date: string;
+  level: 0 | 1 | 2 | 3 | 4;
+  noteId: string;
+  tooltip: string;
+  isFuture: boolean;
+}
+
+const COLORS = ["butter", "sky", "sakura", "mint", "lavender", "cream"] as const;
+const SHAPES = ["classic", "wide", "tall", "tabbed", "polaroid"] as const;
+const PINS = ["donut", "stapler", "tape-top", "snail", "cat", "tape-corner", "magnet-blue", "magnet-pink"] as const;
+const TILTS = ["-1.45deg", "1.15deg", "-0.85deg", "1.4deg", "-1.15deg", "0.8deg", "-1.55deg", "1.05deg"];
+
+function formatDotDate(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}.${mm}.${dd}`;
+}
+
+function parseDotDate(dateStr: string): Date {
+  const normalized = dateStr.replace(/\./g, "-");
+  return new Date(`${normalized}T12:00:00`);
+}
+
+function getWeekdayCN(dateStr: string): string {
+  const d = parseDotDate(dateStr);
+  if (Number.isNaN(d.getTime())) return "";
+  const map = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  return map[d.getDay()] || "";
+}
+
+const diaryFile = path.resolve("src/data/diary.yaml");
+const rawList = (fs.existsSync(diaryFile) ? yaml.load(fs.readFileSync(diaryFile, "utf8")) : []) as RawDiaryEntry[];
+
+const entries: DiaryEntry[] = (Array.isArray(rawList) ? rawList : []).map((item, idx) => {
+  const plan: PlanItem[] = (item.plan || []).map((p) =>
+    typeof p === "string" ? { text: p, done: false } : { text: p.text, done: Boolean(p.done) },
+  );
+  const doneCount = plan.filter((p) => p.done).length;
+  const totalCount = plan.length;
+  const reviewRaw = (item.review || "").trim();
+  const reviewLines = reviewRaw ? reviewRaw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [];
+  const planChars = plan.reduce((s, p) => s + p.text.length, 0);
+  const estHeight = Math.round(98 + plan.length * 18 + planChars * 0.72 + (reviewLines.length > 0 ? 86 : 36));
+
+  return {
+    id: `note-${item.date.replace(/\./g, "-")}-${idx}`,
+    date: item.date,
+    weekday: item.weekday || getWeekdayCN(item.date),
+    mood: item.mood || "",
+    color: item.color || COLORS[idx % COLORS.length],
+    shape: item.shape || SHAPES[idx % SHAPES.length],
+    pin: item.pin || PINS[idx % PINS.length],
+    tilt: TILTS[idx % TILTS.length],
+    estHeight,
+    plan,
+    doneCount,
+    totalCount,
+    allDone: totalCount > 0 && doneCount === totalCount,
+    hasReview: reviewLines.length > 0,
+    reviewTime: item.reviewTime || "深夜",
+    reviewLines,
+    reviewRaw,
+  };
+});
+
+const totalDays = entries.length;
+const totalTasks = entries.reduce((sum, e) => sum + e.totalCount, 0);
+const doneTasks = entries.reduce((sum, e) => sum + e.doneCount, 0);
+const completionRate = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+const reviewedDays = entries.filter((e) => e.hasReview).length;
+const latestDate = entries[0]?.date || formatDotDate(new Date());
+
+// Build GitHub-style 52-week contribution heatmap anchored to latest entry date
+const entryByDate = new Map<string, DiaryEntry>();
+for (const e of entries) {
+  if (!entryByDate.has(e.date)) entryByDate.set(e.date, e);
+}
+
+const anchorDate = entries[0] ? parseDotDate(entries[0].date) : new Date();
+const endOfWeek = new Date(anchorDate);
+endOfWeek.setDate(anchorDate.getDate() + (6 - anchorDate.getDay())); // Saturday of anchor week
+
+const WEEKS_COUNT = 52;
+const startSunday = new Date(endOfWeek);
+startSunday.setDate(endOfWeek.getDate() - (WEEKS_COUNT * 7 - 1));
+
+const heatmapWeeks: HeatmapCell[][] = [];
+const monthLabels: Array<{ col: number; label: string }> = [];
+let lastLabeledMonth = -1;
+let yearActiveDays = 0;
+
+for (let w = 0; w < WEEKS_COUNT; w++) {
+  const week: HeatmapCell[] = [];
+  for (let dIdx = 0; dIdx < 7; dIdx++) {
+    const cellDate = new Date(startSunday);
+    cellDate.setDate(startSunday.getDate() + w * 7 + dIdx);
+    const dotDate = formatDotDate(cellDate);
+    const isFuture = cellDate.getTime() > anchorDate.getTime();
+    const entry = entryByDate.get(dotDate);
+
+    if (dIdx === 0 || cellDate.getDate() === 1) {
+      const m = cellDate.getMonth();
+      if (m !== lastLabeledMonth && cellDate.getDate() <= 7 && (w > 0 || cellDate.getDate() === 1)) {
+        monthLabels.push({ col: w, label: `${m + 1}月` });
+        lastLabeledMonth = m;
+      }
+    }
+
+    let level: 0 | 1 | 2 | 3 | 4 = 0;
+    let tooltip = `${dotDate} · 暂无打卡记录`;
+    if (entry) {
+      yearActiveDays += 1;
+      const ratio = entry.totalCount > 0 ? entry.doneCount / entry.totalCount : 0;
+      if (entry.allDone && entry.hasReview) level = 4;
+      else if (entry.allDone) level = 3;
+      else if (ratio >= 0.5) level = 2;
+      else level = 1;
+      tooltip = `${dotDate} (${entry.weekday}) · ${entry.doneCount}/${entry.totalCount} 项完成${entry.hasReview ? " · 已夜间复盘" : ""} · 点击查看便签`;
+    }
+
+    week.push({
+      date: dotDate,
+      level,
+      noteId: entry ? entry.id : "",
+      tooltip,
+      isFuture,
+    });
+  }
+  heatmapWeeks.push(week);
+}
+
+// Compute consecutive streak backwards from anchorDate
+let streakDays = 0;
+{
+  const cursor = new Date(anchorDate);
+  while (entryByDate.has(formatDotDate(cursor))) {
+    streakDays += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+}
+---
+
+<BaseLayout title="自律白板 · 日记" description="物语风自律白板：早上立下计划便签，深夜用另一种笔迹复盘今日收获。">
+  <section class="diary-board-shell">
+    <!-- Aluminum-Framed Monogatari Classroom Whiteboard -->
+    <div class="wb-frame">
+      <!-- Top Corner Bumper Rivets -->
+      <span class="wb-rivet wb-rivet-tl" aria-hidden="true"></span>
+      <span class="wb-rivet wb-rivet-tr" aria-hidden="true"></span>
+
+      <!-- Cute Top-Edge Shaft Mini Magnets clipped to the whiteboard rim -->
+      <div class="wb-rim-magnets" aria-hidden="true">
+        <span class="wb-rim-tile wb-rim-tile--red">赤</span>
+        <span class="wb-rim-tile wb-rim-tile--blue">蒼</span>
+        <span class="wb-rim-tile wb-rim-tile--dark">黒</span>
+        <span class="wb-rim-tile wb-rim-tile--white">白</span>
+        <span class="wb-rim-flag">★ DON'T FORGET!</span>
+      </div>
+
+      <div class="wb-surface" id="wb-surface" data-view="paged">
+        <!-- Subtle Background Whiteboard Marker Doodles (Corner Decorations) -->
+        <svg class="wb-bg-doodle wb-bg-doodle--tr" viewBox="0 0 180 120" fill="none" aria-hidden="true">
+          <path d="M136 18 C122 21 116 36 124 49 C132 61 149 62 158 52 C145 54 134 45 133 33 C132 27 134 22 136 18 Z" stroke="#3366FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="#DBEAFE" fill-opacity="0.45" />
+          <path d="M98 22 L100 28 L106 30 L100 32 L98 38 L96 32 L90 30 L96 28 Z" fill="#FF7AA8" opacity="0.72" />
+          <path d="M158 76 L159.5 80 L163.5 81.5 L159.5 83 L158 87 L156.5 83 L152.5 81.5 L156.5 80 Z" fill="#38BDF8" opacity="0.78" />
+          <g transform="translate(52, 62) rotate(-18)" opacity="0.48" fill="#3366FF">
+            <ellipse cx="10" cy="14" rx="5.2" ry="4" />
+            <circle cx="5" cy="7" r="2.1" />
+            <circle cx="10" cy="5.5" r="2.1" />
+            <circle cx="15" cy="7" r="2.1" />
+          </g>
+          <g transform="translate(76, 80) rotate(-6)" opacity="0.34" fill="#FF7AA8">
+            <ellipse cx="10" cy="14" rx="4.6" ry="3.6" />
+            <circle cx="5.5" cy="7.5" r="1.9" />
+            <circle cx="10" cy="6" r="1.9" />
+            <circle cx="14.5" cy="7.5" r="1.9" />
+          </g>
+          <path d="M22 98 Q46 90 70 98 T118 96 T166 102" stroke="#3366FF" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round" opacity="0.32" />
+        </svg>
+
+        <!-- Monogatari Classroom Whiteboard Header -->
+        <header class="wb-header">
+          <div class="wb-header-left">
+            <div class="wb-shaft-badges">
+              <span class="wb-shaft-card wb-shaft-card--blue">蒼</span>
+              <span class="wb-shaft-card wb-shaft-card--white">白板</span>
+              <span class="wb-shaft-card wb-shaft-card--sakura">物語</span>
+              <span class="wb-shaft-kicker">CLASSROOM BOARD // DAILY LOG</span>
+            </div>
+
+            <div class="wb-title-row">
+              <h1 class="wb-title">物語の自律白板</h1>
+              <!-- Cute hand-drawn Pon-de-Ring Donut + Hanekawa Cat + Stapler Doodle -->
+              <svg class="wb-header-doodle" viewBox="0 0 156 42" fill="none" aria-hidden="true">
+                <g transform="translate(4, 4)">
+                  <circle cx="16" cy="5" r="4.6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+                  <circle cx="24" cy="9" r="4.6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+                  <circle cx="25" cy="18" r="4.6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+                  <circle cx="19" cy="24.5" r="4.6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+                  <circle cx="10" cy="23.5" r="4.6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+                  <circle cx="5.5" cy="15.5" r="4.6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+                  <circle cx="8.5" cy="8" r="4.6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+                  <circle cx="15" cy="15" r="4.2" fill="#FAFCFF" />
+                </g>
+                <g transform="translate(46, 6)">
+                  <path d="M5 14 L3.5 3.5 L12 9 Q18 7 24 9 L32.5 3.5 L31 14 Q34 23 26 27 Q18 30 10 27 Q2 23 5 14 Z" fill="#EEF4FF" stroke="#3366FF" stroke-width="1.7" stroke-linejoin="round" />
+                  <circle cx="13" cy="17" r="1.5" fill="#3366FF" />
+                  <circle cx="23" cy="17" r="1.5" fill="#3366FF" />
+                  <path d="M16 20 Q18 22 20 20" stroke="#FF7AA8" stroke-width="1.5" stroke-linecap="round" />
+                  <path d="M1.5 17 L6.5 18 M1.5 21 L6.5 21 M34.5 17 L29.5 18 M34.5 21 L29.5 21" stroke="#3366FF" stroke-width="1.2" stroke-linecap="round" opacity="0.65" />
+                </g>
+                <g transform="translate(92, 11) rotate(-8)">
+                  <rect x="2" y="13" width="32" height="4.5" rx="2.2" fill="#6366F1" stroke="#312E81" stroke-width="1.3" />
+                  <path d="M6 13 L29 5.5 Q33 4.5 34 8 L34 11 L8 13 Z" fill="#C7D2FE" stroke="#312E81" stroke-width="1.3" />
+                </g>
+                <path d="M138 7 L140 12 L145 14 L140 16 L138 21 L136 16 L131 14 L136 12 Z" fill="#FF7AA8" />
+                <circle cx="149" cy="25" r="2.2" fill="#38BDF8" />
+              </svg>
+            </div>
+
+            <p class="wb-subtitle">
+              「今日、ちゃんとやった？」—— 晨起/前夜贴上粗略计划便签，深夜或凌晨换一支红棕楷体笔详细复盘。
+            </p>
+          </div>
+
+          <!-- Classroom Duty Grid ("日直 / 予定表") + Compact Magnetic Counters -->
+          <div class="wb-header-right">
+            <div class="wb-duty-box" aria-label="教室值日与目标栏">
+              <div class="wb-duty-row">
+                <span class="wb-duty-key">日直</span>
+                <span class="wb-duty-val">Blueaoi</span>
+                <span class="wb-duty-key">更新</span>
+                <span class="wb-duty-val wb-duty-mono">{latestDate}</span>
+              </div>
+              <div class="wb-duty-row wb-duty-row--goal">
+                <span class="wb-duty-key">標語</span>
+                <span class="wb-duty-slogan">今日もコツコツ前進 ★</span>
+              </div>
+            </div>
+
+            <div class="wb-stats" aria-label="自律统计">
+              <div class="wb-stat-magnet wb-stat-magnet--blue">
+                <span class="wb-stat-label">记录天数</span>
+                <span class="wb-stat-val">{String(totalDays).padStart(2, "0")}</span>
+                <span class="wb-stat-sub">复盘 {reviewedDays} 天</span>
+              </div>
+              <div class="wb-stat-magnet wb-stat-magnet--sakura">
+                <span class="wb-stat-label">达成率</span>
+                <span class="wb-stat-val">{completionRate}%</span>
+                <span class="wb-stat-sub">{doneTasks}/{totalTasks} 项</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Compact GitHub-Style Self-Discipline Heatmap Pinned to Whiteboard -->
+        <section class="wb-heatmap-card" aria-label="自律打卡热力图">
+          <div class="wb-heatmap-main">
+            <div class="wb-heatmap-scroll">
+              <div class="wb-heatmap-inner">
+                <div class="wb-heatmap-top">
+                  <div class="wb-heatmap-title-wrap">
+                    <span class="wb-heatmap-pin" aria-hidden="true"></span>
+                    <span class="wb-heatmap-title">自律热力图</span>
+                    <span class="wb-heatmap-sub">52 周打卡轨迹</span>
+                  </div>
+                  <div class="wb-heatmap-legend" aria-label="热力等级图例">
+                    <span>少</span>
+                    <span class="wb-hm-cell wb-hm-l0" title="无记录"></span>
+                    <span class="wb-hm-cell wb-hm-l1" title="有记录（完成 <50%）"></span>
+                    <span class="wb-hm-cell wb-hm-l2" title="完成 50%~99%"></span>
+                    <span class="wb-hm-cell wb-hm-l3" title="全项达成"></span>
+                    <span class="wb-hm-cell wb-hm-l4" title="全项达成 + 深夜复盘"></span>
+                    <span>多</span>
+                  </div>
+                </div>
+
+                <!-- Month Labels Row -->
+                <div class="wb-hm-months" aria-hidden="true">
+                  {monthLabels.map((m) => (
+                    <span class="wb-hm-month" style={`grid-column: ${m.col + 1};`}>{m.label}</span>
+                  ))}
+                </div>
+
+                <!-- Body: Weekday Labels + 52x7 Cell Matrix -->
+                <div class="wb-hm-body">
+                  <div class="wb-hm-weekdays" aria-hidden="true">
+                    <span></span>
+                    <span>一</span>
+                    <span></span>
+                    <span>三</span>
+                    <span></span>
+                    <span>五</span>
+                    <span></span>
+                  </div>
+
+                  <div class="wb-hm-grid" role="grid" aria-label="近一年每日打卡热力矩阵">
+                    {heatmapWeeks.map((week) => (
+                      <div class="wb-hm-col">
+                        {week.map((cell) =>
+                          cell.noteId ? (
+                            <button
+                              type="button"
+                              class:list={["wb-hm-cell", `wb-hm-l${cell.level}`, "is-clickable"]}
+                              data-hm-note-id={cell.noteId}
+                              title={cell.tooltip}
+                              aria-label={cell.tooltip}
+                            />
+                          ) : (
+                            <span
+                              class:list={["wb-hm-cell", `wb-hm-l${cell.level}`, cell.isFuture && "is-future"]}
+                              title={cell.tooltip}
+                              aria-hidden="true"
+                            />
+                          ),
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Right-Side Streak & Quick Guide Panel -->
+          <aside class="wb-heatmap-aside" aria-label="打卡统计摘要">
+            <div class="wb-hm-kpi-row">
+              <div class="wb-hm-kpi">
+                <span class="wb-hm-kpi-num">{yearActiveDays}</span>
+                <span class="wb-hm-kpi-lbl">近一年打卡</span>
+              </div>
+              <div class="wb-hm-kpi wb-hm-kpi--accent">
+                <span class="wb-hm-kpi-num">{streakDays}</span>
+                <span class="wb-hm-kpi-lbl">当前连续(天)</span>
+              </div>
+            </div>
+            <p class="wb-hm-tip">点击蓝色方格可跨页直达当日便签 ↗</p>
+          </aside>
+        </section>
+
+        <!-- Whiteboard Controls Bar (Filters, Paged vs Masonry Mode, Copy Today Template) -->
+        <div class="wb-toolbar" id="wb-toolbar">
+          <div class="wb-filters" role="group" aria-label="筛选便签">
+            <button type="button" class="wb-filter-btn is-active" data-wb-filter="all">
+              <span>全部</span>
+              <span class="wb-filter-badge">{entries.length}</span>
+            </button>
+            <button type="button" class="wb-filter-btn" data-wb-filter="reviewed">
+              <span>已复盘</span>
+              <span class="wb-filter-badge">{reviewedDays}</span>
+            </button>
+            <button type="button" class="wb-filter-btn" data-wb-filter="all-done">
+              <span>全达成</span>
+              <span class="wb-filter-badge">{entries.filter((e) => e.allDone).length}</span>
+            </button>
+            <button type="button" class="wb-filter-btn" data-wb-filter="pending">
+              <span>有待办</span>
+              <span class="wb-filter-badge">{entries.filter((e) => !e.allDone).length}</span>
+            </button>
+          </div>
+
+          <div class="wb-toolbar-right">
+            <div class="wb-mode-switch" role="group" aria-label="排布模式切换">
+              <button type="button" class="wb-mode-btn is-active" data-wb-view="paged" title="分页白板（每页 15 张，5 列整齐翻页）">
+                <Icon name="lucide:book-open" class="w-3.5 h-3.5" />
+                <span>分页白板</span>
+              </button>
+              <button type="button" class="wb-mode-btn" data-wb-view="masonry" title="紧凑瀑布流（5 列无缝贴满全墙）">
+                <Icon name="lucide:layout-dashboard" class="w-3.5 h-3.5" />
+                <span>瀑布流</span>
+              </button>
+            </div>
+
+            <button type="button" class="wb-copy-template-btn" id="wb-copy-template">
+              <Icon name="lucide:plus-circle" class="w-3.5 h-3.5" />
+              <span id="wb-copy-label">复制今日模板</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Dual-Ink Legend Ribbon -->
+        <div class="wb-ink-legend" aria-label="双笔迹图例">
+          <div class="wb-legend-group">
+            <span class="wb-legend-item wb-legend-plan">
+              <span class="wb-legend-dot wb-legend-dot--plan" aria-hidden="true"></span>
+              <span>晨间计划 · 圆体墨水</span>
+            </span>
+            <span class="wb-legend-sep" aria-hidden="true">/</span>
+            <span class="wb-legend-item wb-legend-review">
+              <span class="wb-legend-dot wb-legend-dot--review" aria-hidden="true"></span>
+              <span>深夜复盘 · 楷体手写红棕墨水</span>
+            </span>
+          </div>
+          <span class="wb-legend-hint" id="wb-view-status">点击热力图格子或任意便签可放大精读 ↗</span>
+        </div>
+
+        <!-- 5-Column Compact Sticky Note Board (Populated into Shortest-Column Stacks by JS; SSR fallback grid) -->
+        <div class="wb-board-stage" id="wb-board-stage">
+          {entries.map((entry) => (
+            <article
+              class:list={[
+                "wb-note",
+                `wb-note--${entry.color}`,
+                `wb-shape--${entry.shape}`,
+                entry.allDone && "is-all-done",
+              ]}
+              style={`--note-tilt: ${entry.tilt};`}
+              data-wb-note
+              data-reviewed={entry.hasReview ? "1" : "0"}
+              data-alldone={entry.allDone ? "1" : "0"}
+              data-est-h={String(entry.estHeight)}
+              data-note-id={entry.id}
+              tabindex="0"
+              role="button"
+              aria-label={`展开查看 ${entry.date} 的便签详情`}
+            >
+              <!-- Cute Pin / Tape / Monogatari Magnet -->
+              <div class:list={["wb-pin", `wb-pin--${entry.pin}`]} aria-hidden="true">
+                {entry.pin === "donut" && (
+                  <svg viewBox="0 0 36 36" fill="none">
+                    <circle cx="18" cy="7" r="5" fill="#FDE68A" stroke="#C26A08" stroke-width="1.6" />
+                    <circle cx="27" cy="11" r="5" fill="#FDE68A" stroke="#C26A08" stroke-width="1.6" />
+                    <circle cx="29" cy="21" r="5" fill="#FDE68A" stroke="#C26A08" stroke-width="1.6" />
+                    <circle cx="22" cy="28" r="5" fill="#FDE68A" stroke="#C26A08" stroke-width="1.6" />
+                    <circle cx="12" cy="27" r="5" fill="#FDE68A" stroke="#C26A08" stroke-width="1.6" />
+                    <circle cx="7" cy="19" r="5" fill="#FDE68A" stroke="#C26A08" stroke-width="1.6" />
+                    <circle cx="10" cy="10" r="5" fill="#FDE68A" stroke="#C26A08" stroke-width="1.6" />
+                    <circle cx="18" cy="18" r="4.6" fill="#FFFFFF" />
+                  </svg>
+                )}
+                {entry.pin === "stapler" && (
+                  <svg viewBox="0 0 44 22" fill="none">
+                    <rect x="4" y="13" width="36" height="5" rx="2.5" fill="#6366F1" stroke="#312E81" stroke-width="1.4" />
+                    <path d="M8 13 L35 5 Q39 4 40 8 L40 11 L10 13 Z" fill="#A5B4FC" stroke="#312E81" stroke-width="1.4" />
+                    <circle cx="11" cy="15.5" r="1.4" fill="#EEF2FF" />
+                  </svg>
+                )}
+                {entry.pin === "cat" && (
+                  <svg viewBox="0 0 34 30" fill="none">
+                    <path d="M5 14 L4 3 L12 9 Q17 7 22 9 L30 3 L29 14 Q32 23 24 27 Q17 29 10 27 Q2 23 5 14 Z" fill="#1E293B" stroke="#0F172A" stroke-width="1.4" />
+                    <circle cx="12.5" cy="17" r="1.8" fill="#FDE047" />
+                    <circle cx="21.5" cy="17" r="1.8" fill="#FDE047" />
+                    <path d="M15.5 20.5 Q17 22 18.5 20.5" stroke="#FF7AA8" stroke-width="1.4" stroke-linecap="round" />
+                  </svg>
+                )}
+                {entry.pin === "snail" && (
+                  <svg viewBox="0 0 38 30" fill="none">
+                    <path d="M4 23 Q15 25 32 23 Q35 20 31 18 Q24 19 10 18 Q3 19 4 23 Z" fill="#FBCFE8" stroke="#9D174D" stroke-width="1.4" />
+                    <circle cx="17" cy="14" r="7.5" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.5" />
+                    <path d="M17 14 m-3.5 0 a3.5 3.5 0 1 0 7 0 a2 2 0 1 0 -4 0" stroke="#1E3A8A" stroke-width="1.4" stroke-linecap="round" />
+                    <path d="M31 18 L34 11 M28 18 L29 12" stroke="#9D174D" stroke-width="1.4" stroke-linecap="round" />
+                    <circle cx="34" cy="10.5" r="1.5" fill="#FF7AA8" />
+                    <circle cx="29" cy="11.5" r="1.5" fill="#FF7AA8" />
+                  </svg>
+                )}
+              </div>
+
+              <!-- Cute "済" Stamp on All-Done Notes -->
+              {entry.allDone && <span class="wb-done-stamp" aria-hidden="true">済</span>}
+
+              <!-- Note Top Date & Progress Bar -->
+              <div class="wb-note-head">
+                <div class="wb-note-date-wrap">
+                  <time class="wb-note-date">{entry.date}</time>
+                  {entry.weekday && <span class="wb-note-weekday">{entry.weekday}</span>}
+                </div>
+                <div class="wb-note-badges">
+                  {entry.mood && <span class="wb-note-mood">{entry.mood}</span>}
+                  <span class:list={["wb-note-score", entry.allDone && "is-perfect"]}>
+                    {entry.allDone ? "✓ 全达成" : `${entry.doneCount}/${entry.totalCount}`}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Morning Rough Plan (Numbered Checklist in Rounded Ink) -->
+              <ol class="wb-plan-list">
+                {entry.plan.map((task, i) => (
+                  <li class:list={["wb-plan-item", task.done && "is-done"]}>
+                    <span class="wb-plan-num">{i + 1}.</span>
+                    <span class="wb-plan-text">{task.text}</span>
+                    <span class="wb-plan-check" aria-label={task.done ? "已完成" : "进行中"}>
+                      {task.done ? "✓" : "○"}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+
+              <!-- Late-Night Detailed Review (Distinct Handwritten Calligraphic Font + Rose-Burgundy Ink) -->
+              {entry.hasReview ? (
+                <div class="wb-review">
+                  <div class="wb-review-head">
+                    <span class="wb-review-moon" aria-hidden="true">🌙</span>
+                    <span>{entry.reviewTime} 复盘</span>
+                  </div>
+                  <div class="wb-review-body">
+                    {entry.reviewLines.map((line) => (
+                      <p>{line}</p>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div class="wb-review wb-review--empty">
+                  <span>🌙 待今夜 / 凌晨补写详细复盘…</span>
+                </div>
+              )}
+
+              <!-- Hidden Full Content Payload for Zoom Modal -->
+              <template class="wb-note-template">
+                <div class="wb-modal-header">
+                  <div>
+                    <p class="wb-modal-date">{entry.date} · {entry.weekday}</p>
+                    {entry.mood && <span class="wb-note-mood">{entry.mood}</span>}
+                  </div>
+                  <span class:list={["wb-note-score", entry.allDone && "is-perfect"]}>
+                    {entry.allDone ? "✓ 全达成" : `${entry.doneCount}/${entry.totalCount}`}
+                  </span>
+                </div>
+                <div class="wb-modal-section">
+                  <h3 class="wb-modal-sec-title">今日安排 · PLAN</h3>
+                  <ol class="wb-plan-list">
+                    {entry.plan.map((task, i) => (
+                      <li class:list={["wb-plan-item", task.done && "is-done"]}>
+                        <span class="wb-plan-num">{i + 1}.</span>
+                        <span class="wb-plan-text">{task.text}</span>
+                        <span class="wb-plan-check">{task.done ? "✓" : "○"}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                {entry.hasReview && (
+                  <div class="wb-modal-section wb-review">
+                    <div class="wb-review-head">
+                      <span>🌙</span>
+                      <span>{entry.reviewTime} 详细复盘</span>
+                    </div>
+                    <div class="wb-review-body">
+                      {entry.reviewLines.map((line) => (
+                        <p>{line}</p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </template>
+            </article>
+          ))}
+        </div>
+
+        <!-- Hidden Staging Pool so non-current-page notes remain queryable from Heatmap clicks -->
+        <div id="wb-note-pool" hidden aria-hidden="true"></div>
+
+        <!-- Pagination Controls Bar (Visible in Paged Mode) -->
+        <nav class="wb-pagination" id="wb-pagination" aria-label="便签翻页导航">
+          <div class="wb-page-meta" id="wb-page-meta">第 1 / 1 页</div>
+          <div class="wb-page-controls">
+            <button type="button" class="wb-page-btn" id="wb-page-prev">← 上一页</button>
+            <div class="wb-page-numbers" id="wb-page-numbers"></div>
+            <button type="button" class="wb-page-btn" id="wb-page-next">下一页 →</button>
+          </div>
+        </nav>
+
+        <!-- Decorative Monogatari Whiteboard Bottom Doodles Strip -->
+        <div class="wb-board-doodle-strip" aria-hidden="true">
+          <svg class="wb-snail-trail" viewBox="0 0 260 34" fill="none">
+            <path d="M6 25 Q32 16 58 25 T112 24 T166 25 T206 23" stroke="#3366FF" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round" opacity="0.45" />
+            <g transform="translate(212, 3)">
+              <path d="M4 23 Q15 25 32 23 Q35 20 31 18 Q24 19 10 18 Q3 19 4 23 Z" fill="#FBCFE8" stroke="#9D174D" stroke-width="1.4" />
+              <circle cx="17" cy="14" r="7.5" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.5" />
+              <path d="M17 14 m-3.5 0 a3.5 3.5 0 1 0 7 0 a2 2 0 1 0 -4 0" stroke="#1E3A8A" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M31 18 L34 11 M28 18 L29 12" stroke="#9D174D" stroke-width="1.4" stroke-linecap="round" />
+              <circle cx="34" cy="10.5" r="1.5" fill="#FF7AA8" />
+              <circle cx="29" cy="11.5" r="1.5" fill="#FF7AA8" />
+            </g>
+            <path d="M18 10 L19.5 13.5 L23 15 L19.5 16.5 L18 20 L16.5 16.5 L13 15 L16.5 13.5 Z" fill="#FF7AA8" opacity="0.7" />
+            <circle cx="136" cy="13" r="2.2" fill="#F59E0B" opacity="0.7" />
+          </svg>
+
+          <div class="wb-doodle-stickers">
+            <span class="wb-mini-sticker wb-mini-sticker--donut">🍩 ドーナツ補給</span>
+            <span class="wb-mini-sticker wb-mini-sticker--cat">🐾 何でもは知らないわよ</span>
+            <span class="wb-mini-sticker wb-mini-sticker--star">✦ 怪異より締切</span>
+          </div>
+        </div>
+
+        <!-- Subtle Monogatari Whiteboard Corner Signature -->
+        <div class="wb-board-footnote">
+          <span class="wb-footnote-quote">「人は一人で勝手に助かるだけ」—— 但自律白板会帮你记住每一天的推进。</span>
+          <span class="wb-footnote-file">数据源：<code>src/data/diary.yaml</code></span>
+        </div>
+      </div>
+
+      <!-- Classroom Whiteboard Marker Tray -->
+      <div class="wb-tray" aria-hidden="true">
+        <div class="wb-tray-left">
+          <span class="wb-marker wb-marker--blue"></span>
+          <span class="wb-marker wb-marker--sakura"></span>
+          <span class="wb-marker wb-marker--mint"></span>
+          <span class="wb-marker wb-marker--dark"></span>
+        </div>
+        <div class="wb-tray-right">
+          <span class="wb-tray-dot wb-tray-dot--yellow"></span>
+          <span class="wb-tray-dot wb-tray-dot--pink"></span>
+          <span class="wb-eraser"></span>
+          <span class="wb-tray-magnet">物語 · 蒼</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Note Reading Modal -->
+    <dialog id="wb-note-modal" class="wb-modal">
+      <div class="wb-modal-card">
+        <button type="button" class="wb-modal-close" id="wb-modal-close" aria-label="关闭便签预览">
+          <Icon name="lucide:x" class="w-5 h-5" />
+        </button>
+        <div id="wb-modal-body"></div>
+      </div>
+    </dialog>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  const setupDiaryWhiteboard = () => {
+    const surface = document.getElementById("wb-surface");
+    const stage = document.getElementById("wb-board-stage");
+    const pool = document.getElementById("wb-note-pool");
+    if (!surface || !stage || !pool || surface.dataset.wbBound === "1") return;
+    surface.dataset.wbBound = "1";
+
+    const PAGE_SIZE = 15; // 5 cols x 3 rows per whiteboard page
+    const allNotes = Array.from(stage.querySelectorAll("[data-wb-note]"));
+    const noteById = new Map(allNotes.map((n) => [n.getAttribute("data-note-id"), n]));
+
+    let filterMode = "all";
+    let viewMode = localStorage.getItem("wb-view-mode") === "masonry" ? "masonry" : "paged";
+    let currentPage = 1;
+    let lastColCount = 0;
+
+    const filterBtns = Array.from(document.querySelectorAll("[data-wb-filter]"));
+    const modeBtns = Array.from(document.querySelectorAll("[data-wb-view]"));
+    const paginationEl = document.getElementById("wb-pagination");
+    const pageMetaEl = document.getElementById("wb-page-meta");
+    const pageNumbersEl = document.getElementById("wb-page-numbers");
+    const prevBtn = document.getElementById("wb-page-prev");
+    const nextBtn = document.getElementById("wb-page-next");
+    const toolbarEl = document.getElementById("wb-toolbar");
+
+    const getColumnCount = () => {
+      const w = stage.clientWidth || window.innerWidth;
+      if (w >= 900) return 5;
+      if (w >= 720) return 4;
+      if (w >= 540) return 3;
+      if (w >= 360) return 2;
+      return 1;
+    };
+
+    const getFilteredNotes = () =>
+      allNotes.filter((note) => {
+        const reviewed = note.getAttribute("data-reviewed") === "1";
+        const allDone = note.getAttribute("data-alldone") === "1";
+        if (filterMode === "reviewed") return reviewed;
+        if (filterMode === "all-done") return allDone;
+        if (filterMode === "pending") return !allDone;
+        return true;
+      });
+
+    const buildPageList = (page, total) => {
+      if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+      const pages = [1];
+      if (page > 3) pages.push("...");
+      const start = Math.max(2, page - 1);
+      const end = Math.min(total - 1, page + 1);
+      for (let p = start; p <= end; p++) pages.push(p);
+      if (page < total - 2) pages.push("...");
+      pages.push(total);
+      return pages;
+    };
+
+    const renderBoard = (scrollOnPageChange = false) => {
+      const cols = getColumnCount();
+      lastColCount = cols;
+      surface.setAttribute("data-view", viewMode);
+      modeBtns.forEach((b) => b.classList.toggle("is-active", b.getAttribute("data-wb-view") === viewMode));
+
+      const filtered = getFilteredNotes();
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const visible =
+        viewMode === "paged"
+          ? filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+          : filtered;
+
+      // Return all notes to hidden staging pool first
+      const poolFrag = document.createDocumentFragment();
+      allNotes.forEach((n) => poolFrag.appendChild(n));
+      pool.appendChild(poolFrag);
+
+      // Build independent vertical columns so both modes have ZERO row-height gaps!
+      stage.innerHTML = "";
+      stage.style.setProperty("--wb-cols", String(cols));
+      const colEls = [];
+      const colHeights = [];
+      for (let c = 0; c < cols; c++) {
+        const col = document.createElement("div");
+        col.className = "wb-col";
+        colEls.push(col);
+        colHeights.push(0);
+      }
+
+      if (visible.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "wb-empty-state";
+        empty.textContent = "当前筛选条件下还没有便签，去右上角复制今日模板记一笔吧 ✦";
+        stage.appendChild(empty);
+      } else {
+        visible.forEach((note, idx) => {
+          const estH = Number(note.getAttribute("data-est-h")) || 220;
+          let targetCol = idx % cols;
+          if (viewMode === "masonry" && idx >= cols) {
+            // Greedy shortest-column placement for tight 100+ note waterfall
+            let minH = colHeights[0];
+            targetCol = 0;
+            for (let c = 1; c < cols; c++) {
+              if (colHeights[c] < minH) {
+                minH = colHeights[c];
+                targetCol = c;
+              }
+            }
+          }
+          colEls[targetCol].appendChild(note);
+          colHeights[targetCol] += estH + 18;
+        });
+
+        const stageFrag = document.createDocumentFragment();
+        colEls.forEach((col) => stageFrag.appendChild(col));
+        stage.appendChild(stageFrag);
+      }
+
+      // Render pagination controls in paged mode
+      if (paginationEl && pageMetaEl && pageNumbersEl && prevBtn && nextBtn) {
+        if (viewMode === "paged" && totalItems > 0) {
+          paginationEl.hidden = false;
+          const rangeStart = (currentPage - 1) * PAGE_SIZE + 1;
+          const rangeEnd = Math.min(currentPage * PAGE_SIZE, totalItems);
+          pageMetaEl.textContent = `第 ${currentPage} / ${totalPages} 页 · 显示第 ${rangeStart}-${rangeEnd} 张（共 ${totalItems} 张）`;
+          prevBtn.disabled = currentPage <= 1;
+          nextBtn.disabled = currentPage >= totalPages;
+
+          pageNumbersEl.innerHTML = "";
+          buildPageList(currentPage, totalPages).forEach((item) => {
+            if (item === "...") {
+              const dots = document.createElement("span");
+              dots.className = "wb-page-ellipsis";
+              dots.textContent = "…";
+              pageNumbersEl.appendChild(dots);
+            } else {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = `wb-page-num${item === currentPage ? " is-active" : ""}`;
+              btn.textContent = String(item);
+              btn.addEventListener("click", () => {
+                if (item !== currentPage) {
+                  currentPage = item;
+                  renderBoard(true);
+                }
+              });
+              pageNumbersEl.appendChild(btn);
+            }
+          });
+        } else {
+          paginationEl.hidden = true;
+        }
+      }
+
+      if (scrollOnPageChange && toolbarEl) {
+        toolbarEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+
+    // 1. Filter buttons
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterMode = btn.getAttribute("data-wb-filter") || "all";
+        currentPage = 1;
+        filterBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        renderBoard(false);
+      });
+    });
+
+    // 2. View mode switch (paged vs masonry)
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.getAttribute("data-wb-view") === "masonry" ? "masonry" : "paged";
+        if (nextMode === viewMode) return;
+        viewMode = nextMode;
+        localStorage.setItem("wb-view-mode", viewMode);
+        currentPage = 1;
+        renderBoard(false);
+      });
+    });
+
+    // 3. Prev / Next page buttons
+    prevBtn?.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        renderBoard(true);
+      }
+    });
+
+    nextBtn?.addEventListener("click", () => {
+      const totalPages = Math.max(1, Math.ceil(getFilteredNotes().length / PAGE_SIZE));
+      if (currentPage < totalPages) {
+        currentPage += 1;
+        renderBoard(true);
+      }
+    });
+
+    // 4. Repack on viewport width change across column breakpoints
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (getColumnCount() !== lastColCount) renderBoard(false);
+      }, 120);
+    });
+
+    // 5. Copy Today's YAML Template button
+    const copyBtn = document.getElementById("wb-copy-template");
+    const copyLabel = document.getElementById("wb-copy-label");
+    if (copyBtn && copyLabel) {
+      copyBtn.addEventListener("click", async () => {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const snippet = `- date: "${yyyy}.${mm}.${dd}"\n  mood: "今日目标"\n  plan:\n    - text: "背五十音"\n      done: false\n    - text: "背英语"\n      done: false\n    - text: "硬件/代码任务"\n      done: false\n  reviewTime: ""\n  review: ""\n`;
+        try {
+          await navigator.clipboard.writeText(snippet);
+          copyLabel.textContent = "已复制今日 YAML ✓";
+          setTimeout(() => {
+            copyLabel.textContent = "复制今日模板";
+          }, 1800);
+        } catch {
+          copyLabel.textContent = "请编辑 src/data/diary.yaml";
+        }
+      });
+    }
+
+    // 6. Zoom Reading Modal (triggered by clicking any note OR any recorded heatmap cell!)
+    const modal = document.getElementById("wb-note-modal");
+    const modalBody = document.getElementById("wb-modal-body");
+    const closeBtn = document.getElementById("wb-modal-close");
+
+    if (modal instanceof HTMLDialogElement && modalBody) {
+      const openNote = (note) => {
+        const tpl = note?.querySelector(".wb-note-template");
+        if (!tpl) return;
+        modalBody.innerHTML = "";
+        modalBody.appendChild(tpl.content.cloneNode(true));
+        modal.showModal();
+      };
+
+      allNotes.forEach((note) => {
+        note.addEventListener("click", () => openNote(note));
+        note.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openNote(note);
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-hm-note-id]").forEach((cell) => {
+        cell.addEventListener("click", () => {
+          const id = cell.getAttribute("data-hm-note-id");
+          const targetNote = noteById.get(id);
+          if (targetNote) openNote(targetNote);
+        });
+      });
+
+      closeBtn?.addEventListener("click", () => modal.close());
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.close();
+      });
+    }
+
+    // Initial render
+    renderBoard(false);
+  };
+
+  document.addEventListener("astro:page-load", setupDiaryWhiteboard);
+</script>

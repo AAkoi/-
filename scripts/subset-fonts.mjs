@@ -34,6 +34,7 @@ function collectChars() {
   // Scan frosti.config.yaml, i18n, astro pages & components (only CJK/Japanese/headline text, not JS syntax)
   const uiFiles = [
     path.resolve("frosti.config.yaml"),
+    path.resolve("src/data/diary.yaml"),
     ...walkFiles(path.resolve("src/pages"), [".astro"]),
     ...walkFiles(path.resolve("src/components"), [".astro"]),
     ...walkFiles(path.resolve("src/i18n"), [".yaml"]),

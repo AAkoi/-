@@ -50,6 +50,11 @@ site:
       href: /project
       svg: "material-symbols:code-blocks-outline"
       target: _self
+    - id: diary
+      text: 日记
+      href: /diary
+      svg: "material-symbols:sticky-note-2-outline-rounded"
+      target: _self
     - id: friend
       text: 友链
       href: /friend
