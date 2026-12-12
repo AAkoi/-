@@ -11,13 +11,15 @@
   pin: "stapler"
   plan:
     - text: "背35个单词"
-      done: false
+      done: true
     - text: "继续背50音，突破25个"
-      done: false
+      done: true
     - text: "漫画修复一下anki"
-      done: false
-  reviewTime: ""
-  review: ""
+      done: true
+  reviewTime: "00:02"
+  review: |
+    单词get，50音18个，感觉还能提高
+    漫画大更新，寻找最佳的翻译ai是个大坑啊浪费了我个5h周限
 
 - date: "2026.12.11"
   weekday: "周五"
