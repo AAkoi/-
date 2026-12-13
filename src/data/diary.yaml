@@ -13,7 +13,7 @@
     - text: "背五十音"
       done: false
     - text: "背英语"
-      done: false
+      done: true
     - text: "继续修复漫画app"
       done: false
   reviewTime: ""
