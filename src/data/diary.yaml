@@ -3,6 +3,22 @@
 # 由「自用日记小app」同步维护，与 Blueaoi 博客 /diary 页面完全兼容。
 # =====================================================================
 
+- date: "2026.12.13"
+  weekday: "周日"
+  mood: "稳步推进"
+  color: "sakura"
+  shape: "tall"
+  pin: "tape-top"
+  plan:
+    - text: "背五十音"
+      done: false
+    - text: "背英语"
+      done: false
+    - text: "继续修复漫画app"
+      done: false
+  reviewTime: ""
+  review: ""
+
 - date: "2026.12.12"
   weekday: "周六"
   mood: "稳步推进"
