@@ -15,9 +15,9 @@
     - text: "背英语"
       done: true
     - text: "继续修复漫画app"
-      done: false
-  reviewTime: ""
-  review: ""
+      done: true
+  reviewTime: "00:31"
+  review: "感觉今天没怎么学50音，忙着修复漫画软件了，今天也算是大更新了"
 
 - date: "2026.12.12"
   weekday: "周六"
