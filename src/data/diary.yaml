@@ -11,13 +11,13 @@
   pin: "snail"
   plan:
     - text: "背五十音"
-      done: false
+      done: true
     - text: "背英语"
-      done: false
+      done: true
     - text: "依旧调动漫软件"
-      done: false
-  reviewTime: ""
-  review: ""
+      done: true
+  reviewTime: "1:00"
+  review: "完成得不错"
 
 - date: "2026.12.13"
   weekday: "周日"
