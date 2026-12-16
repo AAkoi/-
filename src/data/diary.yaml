@@ -11,13 +11,16 @@
   pin: "cat"
   plan:
     - text: "背五十音"
-      done: false
+      done: true
     - text: "背英语"
-      done: false
+      done: true
     - text: "漫画软件"
-      done: false
-  reviewTime: ""
-  review: ""
+      done: true
+  reviewTime: "12:35"
+  review: |
+    50音突破28
+    英语已完成
+    漫画还在逐步更新中，现在配音已经步入正轨，打通完整工作流中
 
 - date: "2026.12.14"
   weekday: "周一"
