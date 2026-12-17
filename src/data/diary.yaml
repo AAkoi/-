@@ -11,13 +11,15 @@
   pin: "tape-corner"
   plan:
     - text: "背五十音"
-      done: false
+      done: true
     - text: "背英语"
-      done: false
+      done: true
     - text: "漫画"
-      done: false
-  reviewTime: ""
-  review: ""
+      done: true
+  reviewTime: "14:44"
+  review: |
+    感觉漫画软件越走越远了
+    本周日结束五十音
 
 - date: "2026.12.15"
   weekday: "周二"
