@@ -11,13 +11,13 @@
   pin: "magnet-blue"
   plan:
     - text: "背五十音"
-      done: false
+      done: true
     - text: "背英语"
-      done: false
+      done: true
     - text: "漫画"
-      done: false
-  reviewTime: ""
-  review: ""
+      done: true
+  reviewTime: "14:43"
+  review: "稳步推进，还是那句话周天结束50音开始背"
 
 - date: "2026.12.16"
   weekday: "周三"
