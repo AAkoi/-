@@ -3,6 +3,20 @@
 # 由「自用日记小app」同步维护，与 Blueaoi 博客 /diary 页面完全兼容。
 # =====================================================================
 
+- date: "2026.12.19"
+  weekday: "周六"
+  mood: "今日冲刺"
+  color: "sakura"
+  shape: "tabbed"
+  pin: "donut"
+  plan:
+    - text: "背五十音"
+      done: true
+    - text: "背英语"
+      done: true
+  reviewTime: ""
+  review: ""
+
 - date: "2026.12.18"
   weekday: "周五"
   mood: "今日冲刺"
@@ -11,9 +25,9 @@
   pin: "magnet-pink"
   plan:
     - text: "背五十音"
-      done: false
+      done: true
     - text: "背英语"
-      done: false
+      done: true
   reviewTime: ""
   review: ""
 
