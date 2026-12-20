@@ -3,6 +3,20 @@
 # 由「自用日记小app」同步维护，与 Blueaoi 博客 /diary 页面完全兼容。
 # =====================================================================
 
+- date: "2026.12.20"
+  weekday: "周日"
+  mood: "今日冲刺"
+  color: "mint"
+  shape: "polaroid"
+  pin: "stapler"
+  plan:
+    - text: "背英语"
+      done: true
+    - text: "逆向板子修示波器"
+      done: true
+  reviewTime: ""
+  review: ""
+
 - date: "2026.12.19"
   weekday: "周六"
   mood: "今日冲刺"
