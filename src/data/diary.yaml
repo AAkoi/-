@@ -13,9 +13,9 @@
     - text: "背五十音"
       done: false
     - text: "背英语"
-      done: false
-  reviewTime: ""
-  review: ""
+      done: true
+  reviewTime: "00:40"
+  review: "唉今天没背日语，感觉最近怎么在懈怠了啊，没啥动力学了"
 
 - date: "2026.12.20"
   weekday: "周日"
